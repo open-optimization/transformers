@@ -1,0 +1,24 @@
+00:00 01 · One word, two meanings (with title)
+00:25 02 · The hidden ending
+00:49 03 · Two competing messages
+01:16 04 · Softmax and the zero score
+01:41 05 · A weighted average
+02:07 06 · Scores versus values
+02:31 07 · Predicting the next word
+02:57 08 · Reading one position
+03:33 09 · Learned projections
+04:13 10 · Dot products
+04:53 11 · Scaling the scores
+05:31 12 · Softmax weights
+06:10 13 · Score sensitivity
+06:52 14 · Why divide by a square root?
+07:38 15 · Combining values
+08:16 16 · Keys versus values
+08:53 17 · Matrix attention
+09:37 18 · The causal mask
+10:14 19 · Testing for leaks
+10:55 20 · NumPy implementation
+11:41 21 · Identical prefixes
+12:15 22 · Recovering a score gap
+
+For questions, include the scene number. All scores and values are illustrative. Synthetic narration by Bella and Heart (Kokoro).

@@ -1,0 +1,1055 @@
+1
+00:00:05,370 --> 00:00:07,680
+Finish this sentence in your head. The seal...
+
+2
+00:00:08,910 --> 00:00:10,842
+I pictured a wet nose and a
+
+3
+00:00:10,842 --> 00:00:13,051
+pair of whiskers. Then I read the rest.
+
+4
+00:00:13,051 --> 00:00:15,259
+The seal broke when I opened the envelope.
+
+5
+00:00:15,549 --> 00:00:17,797
+Now change the ending, and those whiskers
+
+6
+00:00:17,797 --> 00:00:20,367
+make sense. The seal swam under the ice.
+
+7
+00:00:20,657 --> 00:00:23,053
+Same two opening words. So when, exactly,
+
+8
+00:00:23,053 --> 00:00:25,450
+can a language model tell the difference?
+
+9
+00:00:26,030 --> 00:00:28,362
+Let's cut these sentences down to three
+
+10
+00:00:28,362 --> 00:00:31,027
+words each. The seal swam. The seal broke.
+
+11
+00:00:31,317 --> 00:00:33,247
+If I cover the last word, you
+
+12
+00:00:33,247 --> 00:00:35,452
+can still have a favorite guess. But there's
+
+13
+00:00:35,452 --> 00:00:37,658
+no way to tell which ending I covered.
+
+14
+00:00:37,948 --> 00:00:40,183
+Now uncover it. As readers, we can
+
+15
+00:00:40,183 --> 00:00:42,418
+go back and reinterpret the word seal.
+
+16
+00:00:42,708 --> 00:00:44,719
+Whether a transformer can do that depends
+
+17
+00:00:44,719 --> 00:00:46,731
+on which words it can read at
+
+18
+00:00:46,731 --> 00:00:49,030
+each position. That's the part we'll pin down.
+
+19
+00:00:49,610 --> 00:00:51,695
+Start with the version that can look
+
+20
+00:00:51,695 --> 00:00:53,781
+both ways. For a moment, let's zoom
+
+21
+00:00:53,781 --> 00:00:56,165
+in on just two words. Seal and swam.
+
+22
+00:00:56,455 --> 00:00:58,676
+Imagine we're updating seal. We've got a
+
+23
+00:00:58,676 --> 00:01:00,898
+message from seal itself and another from
+
+24
+00:01:00,898 --> 00:01:03,437
+swam. How much of each should we use?
+
+25
+00:01:03,727 --> 00:01:06,088
+To keep the arithmetic simple, give seal a
+
+26
+00:01:06,088 --> 00:01:08,449
+score of zero and swam a score of
+
+27
+00:01:08,449 --> 00:01:11,105
+one point one. We're picking those numbers by hand.
+
+28
+00:01:11,395 --> 00:01:13,633
+There's a reason for that one point one. By
+
+29
+00:01:13,633 --> 00:01:16,119
+the end, you'll be able to work it out backwards.
+
+30
+00:01:16,699 --> 00:01:19,360
+A zero sounds like we're throwing seal away.
+
+31
+00:01:19,360 --> 00:01:22,021
+Here's the catch. These scores aren't weights yet.
+
+32
+00:01:22,311 --> 00:01:25,394
+Softmax turns each score into a positive number.
+
+33
+00:01:25,394 --> 00:01:28,477
+The exponential of zero is one. The exponential
+
+34
+00:01:28,477 --> 00:01:31,560
+of one point one is almost exactly three.
+
+35
+00:01:31,850 --> 00:01:35,334
+That's four parts altogether. One for seal, three for swam.
+
+36
+00:01:35,624 --> 00:01:38,327
+Divide each by the total. Now we've got
+
+37
+00:01:38,327 --> 00:01:41,029
+about twenty five percent and seventy five percent.
+
+38
+00:01:41,609 --> 00:01:43,027
+We know how much to
+
+39
+00:01:43,027 --> 00:01:44,729
+take. What, exactly, are we taking?
+
+40
+00:01:45,039 --> 00:01:47,651
+For now, let each word send a single number.
+
+41
+00:01:47,651 --> 00:01:50,263
+Give seal the value zero and swam the value
+
+42
+00:01:50,263 --> 00:01:52,875
+two. These are made up, just like the scores.
+
+43
+00:01:53,165 --> 00:01:55,656
+Picture those values as the two ends of a
+
+44
+00:01:55,656 --> 00:01:58,146
+ruler. With three quarters of the weight on the
+
+45
+00:01:58,146 --> 00:02:00,637
+right, we land three quarters of the way across.
+
+46
+00:02:00,927 --> 00:02:02,868
+That's one and a half. It's the
+
+47
+00:02:02,868 --> 00:02:04,809
+new message for this position. It isn't
+
+48
+00:02:04,809 --> 00:02:07,028
+a probability that we're talking about an animal.
+
+49
+00:02:07,608 --> 00:02:09,747
+Here's a way to separate the jobs of
+
+50
+00:02:09,747 --> 00:02:11,886
+a score and a value. Keep both weights
+
+51
+00:02:11,886 --> 00:02:14,025
+fixed and double the value on the right.
+
+52
+00:02:14,315 --> 00:02:16,907
+The result doubles, too. Now put the value back
+
+53
+00:02:16,907 --> 00:02:19,499
+at two, but give the two words equal scores.
+
+54
+00:02:20,009 --> 00:02:22,582
+We're back at the midpoint. Changing the scores
+
+55
+00:02:22,582 --> 00:02:25,477
+moves the balance. Changing a value moves an endpoint.
+
+56
+00:02:25,767 --> 00:02:28,547
+Let's bring the first word back and do the
+
+57
+00:02:28,547 --> 00:02:31,637
+whole calculation. This time we'll get the scores from vectors.
+
+58
+00:02:32,217 --> 00:02:35,070
+Our sentence is now the seal swam. We'll also keep
+
+59
+00:02:35,070 --> 00:02:37,923
+the seal broke on screen, so we can compare them.
+
+60
+00:02:38,183 --> 00:02:41,136
+Imagine training a model to predict the next word. At
+
+61
+00:02:41,136 --> 00:02:44,089
+seal, the word we're asking it to predict is swam.
+
+62
+00:02:44,349 --> 00:02:46,505
+If that last word can send a message
+
+63
+00:02:46,505 --> 00:02:48,930
+straight back to seal, we've given away the answer.
+
+64
+00:02:49,190 --> 00:02:51,958
+Let's do the arithmetic twice. First we'll let every
+
+65
+00:02:51,958 --> 00:02:54,726
+word see every other word. Then we'll take the
+
+66
+00:02:54,726 --> 00:02:57,495
+future away and see exactly where the answer moves.
+
+67
+00:02:58,075 --> 00:03:00,934
+We'll use the three words in the seal swam.
+
+68
+00:03:00,934 --> 00:03:03,793
+For this example each word is one token. A
+
+69
+00:03:03,793 --> 00:03:06,652
+real tokenizer can split a word into smaller pieces.
+
+70
+00:03:06,912 --> 00:03:09,872
+First we'll allow every position to see every other
+
+71
+00:03:09,872 --> 00:03:12,832
+position. Put your finger on the middle word. That's
+
+72
+00:03:12,832 --> 00:03:15,792
+the position whose new information we want to calculate.
+
+73
+00:03:16,052 --> 00:03:18,520
+Every source, including seal itself, supplies a
+
+74
+00:03:18,520 --> 00:03:21,340
+key and a value. The query at seal
+
+75
+00:03:21,340 --> 00:03:24,160
+compares the keys. The values carry the messages.
+
+76
+00:03:24,420 --> 00:03:26,379
+Give each source a point on a
+
+77
+00:03:26,379 --> 00:03:28,617
+map. Our answer will be a single new
+
+78
+00:03:28,617 --> 00:03:30,855
+point, balanced somewhere among the three. Keep that
+
+79
+00:03:30,855 --> 00:03:33,093
+triangle in mind. We'll come back to it.
+
+80
+00:03:33,673 --> 00:03:36,445
+A transformer starts this calculation with a row
+
+81
+00:03:36,445 --> 00:03:39,216
+of numbers at each position. Think of that
+
+82
+00:03:39,216 --> 00:03:41,988
+row as a working description. In deeper layers,
+
+83
+00:03:41,988 --> 00:03:44,759
+it may already contain information from other words.
+
+84
+00:03:45,019 --> 00:03:47,783
+Instead of picking scores directly, we'll use three
+
+85
+00:03:47,783 --> 00:03:50,547
+learned linear maps. Each one acts on every
+
+86
+00:03:50,547 --> 00:03:53,656
+row. Together they give us queries, keys and values.
+
+87
+00:03:53,916 --> 00:03:56,740
+The query is what this position is looking for.
+
+88
+00:03:56,740 --> 00:03:59,878
+The key is what a source offers for comparison. The
+
+89
+00:03:59,878 --> 00:04:03,016
+value is the message that actually travels along the arrow.
+
+90
+00:04:03,276 --> 00:04:06,404
+We'll jump straight to the outputs of those maps.
+
+91
+00:04:06,404 --> 00:04:09,880
+I chose these small numbers for easy arithmetic. They're teaching
+
+92
+00:04:09,880 --> 00:04:13,355
+examples. We haven't measured these coordinates in a trained model.
+
+93
+00:04:13,935 --> 00:04:16,666
+Here's our middle query. It points horizontally to the
+
+94
+00:04:16,666 --> 00:04:19,397
+right, and its length is the square root of
+
+95
+00:04:19,397 --> 00:04:22,127
+two. Draw all three keys on the same axes.
+
+96
+00:04:22,387 --> 00:04:25,420
+Take the key for the first word. Multiply
+
+97
+00:04:25,420 --> 00:04:28,833
+the horizontal coordinates together. Then multiply the vertical coordinates
+
+98
+00:04:28,833 --> 00:04:32,245
+and add the two products. That's our dot product.
+
+99
+00:04:32,505 --> 00:04:35,462
+Two times the square root of two, plus one
+
+100
+00:04:35,462 --> 00:04:38,419
+times zero. So the score is about two point
+
+101
+00:04:38,419 --> 00:04:41,705
+eight three. The second coordinate made no contribution at all.
+
+102
+00:04:41,965 --> 00:04:45,385
+Now slide that key straight up. Its length changes.
+
+103
+00:04:45,385 --> 00:04:49,184
+Its angle changes. Yet the score stays fixed. For this
+
+104
+00:04:49,184 --> 00:04:52,984
+particular query, only the horizontal shadow of a key matters.
+
+105
+00:04:53,564 --> 00:04:56,115
+The key for seal points straight up, so
+
+106
+00:04:56,115 --> 00:04:58,665
+its horizontal shadow is zero. Swam reaches one
+
+107
+00:04:58,665 --> 00:05:01,215
+unit to the right. Our raw scores are
+
+108
+00:05:01,215 --> 00:05:03,766
+about two point eight three, zero, and one.
+
+109
+00:05:04,026 --> 00:05:06,818
+There's a standard adjustment before we use these numbers.
+
+110
+00:05:06,818 --> 00:05:09,610
+Count the coordinates in a key. We've got two.
+
+111
+00:05:09,610 --> 00:05:12,712
+Divide all three scores by the square root of two.
+
+112
+00:05:12,972 --> 00:05:15,512
+The square roots cancel, leaving two, zero, and
+
+113
+00:05:15,512 --> 00:05:18,369
+one. In this toy head, the first word wins,
+
+114
+00:05:18,369 --> 00:05:20,908
+even though the verb is our best clue.
+
+115
+00:05:20,908 --> 00:05:23,765
+Attention weight and importance to a reader can differ.
+
+116
+00:05:24,025 --> 00:05:26,524
+If dividing doesn't change the winner, why bother?
+
+117
+00:05:26,524 --> 00:05:29,024
+To see what it changes, let's turn these
+
+118
+00:05:29,024 --> 00:05:31,523
+three scores into shares of a single vote.
+
+119
+00:05:32,103 --> 00:05:34,804
+We need nonnegative weights that add up to
+
+120
+00:05:34,804 --> 00:05:37,505
+one. Softmax does this in two steps. First,
+
+121
+00:05:37,505 --> 00:05:40,206
+raise the number e to each score. Even
+
+122
+00:05:40,206 --> 00:05:42,907
+the zero score now gives us something positive.
+
+123
+00:05:43,167 --> 00:05:45,619
+We get about seven point three nine, one,
+
+124
+00:05:45,619 --> 00:05:48,377
+and two point seven two. Picture three strips of
+
+125
+00:05:48,377 --> 00:05:51,135
+paper with those lengths. Place them end to end.
+
+126
+00:05:51,395 --> 00:05:54,215
+Divide by the total and we've got our weights.
+
+127
+00:05:54,215 --> 00:05:57,034
+The first word gets about two thirds. Seal gets
+
+128
+00:05:57,034 --> 00:05:59,853
+nine percent, and swam gets just under a quarter.
+
+129
+00:06:00,113 --> 00:06:02,541
+Notice that a zero score didn't silence the
+
+130
+00:06:02,541 --> 00:06:04,968
+middle word. And a lead of one point
+
+131
+00:06:04,968 --> 00:06:07,396
+means a very specific thing. The leading weight
+
+132
+00:06:07,396 --> 00:06:10,127
+is about two point seven times the next one.
+
+133
+00:06:10,707 --> 00:06:13,309
+Let's keep the order fixed and turn up
+
+134
+00:06:13,309 --> 00:06:16,237
+the size of every score. Double them. Double them
+
+135
+00:06:16,237 --> 00:06:19,165
+again. Watch how quickly the vote becomes almost unanimous.
+
+136
+00:06:19,425 --> 00:06:22,708
+Turn the dial the other way. At zero, all
+
+137
+00:06:22,708 --> 00:06:25,990
+three scores tie. Each source gets a third. The
+
+138
+00:06:25,990 --> 00:06:29,637
+score scale decides how sharply the head distinguishes between alternatives.
+
+139
+00:06:29,897 --> 00:06:33,771
+Here's a controlled experiment. Draw independent random queries and
+
+140
+00:06:33,771 --> 00:06:37,644
+keys. Give every coordinate a standard normal distribution. Repeat
+
+141
+00:06:37,644 --> 00:06:41,948
+that thousands of times and plot the resulting dot products.
+
+142
+00:06:42,208 --> 00:06:45,674
+Start with four coordinates. Then try sixteen. Then sixty
+
+143
+00:06:45,674 --> 00:06:49,141
+four. The inputs have the same distribution in every
+
+144
+00:06:49,141 --> 00:06:52,608
+experiment. Yet the cloud of scores keeps spreading out.
+
+145
+00:06:53,188 --> 00:06:55,979
+Why? A dot product is a sum. Each
+
+146
+00:06:55,979 --> 00:06:59,118
+term multiplies two independent numbers with mean zero and
+
+147
+00:06:59,118 --> 00:07:02,258
+variance one. The mean of their product is zero.
+
+148
+00:07:02,518 --> 00:07:05,751
+For the variance, square the product and take its
+
+149
+00:07:05,751 --> 00:07:09,342
+average. Independence lets us separate that into two averages. Each
+
+150
+00:07:09,342 --> 00:07:12,934
+is one. So every term contributes one unit of variance.
+
+151
+00:07:13,194 --> 00:07:17,063
+The terms are independent in our experiment, so their variances
+
+152
+00:07:17,063 --> 00:07:20,932
+add. With sixty four coordinates the variance is sixty four.
+
+153
+00:07:20,932 --> 00:07:24,802
+The standard deviation, our measure of typical spread, is eight.
+
+154
+00:07:25,062 --> 00:07:28,046
+Divide by eight and the spread returns to
+
+155
+00:07:28,046 --> 00:07:31,404
+one. In general, divide by the square root of
+
+156
+00:07:31,404 --> 00:07:34,762
+the dimension. Real learned coordinates can be correlated. This
+
+157
+00:07:34,762 --> 00:07:38,120
+calculation explains the design choice under a simple model.
+
+158
+00:07:38,700 --> 00:07:40,862
+Back to our three words. We've worked
+
+159
+00:07:40,862 --> 00:07:43,333
+hard to calculate how much to listen. Now
+
+160
+00:07:43,333 --> 00:07:45,804
+we can look at what each source actually
+
+161
+00:07:45,804 --> 00:07:48,275
+says. Those messages live in the value vectors.
+
+162
+00:07:48,535 --> 00:07:51,268
+Put the first word two units to the right.
+
+163
+00:07:51,268 --> 00:07:54,002
+Seal sits at the origin, and swam sits two
+
+164
+00:07:54,002 --> 00:07:57,039
+units up. These axes are just two channels of information.
+
+165
+00:07:57,299 --> 00:08:00,372
+Weight each point by its share. The first
+
+166
+00:08:00,372 --> 00:08:03,445
+word contributes about one point three three horizontally.
+
+167
+00:08:03,445 --> 00:08:06,518
+Swam contributes about zero point four nine vertically.
+
+168
+00:08:06,778 --> 00:08:08,979
+Add the arrows. There's our answer. Even
+
+169
+00:08:08,979 --> 00:08:11,494
+the point at the origin mattered. Its nine
+
+170
+00:08:11,494 --> 00:08:14,009
+percent of the weight pulled the result toward
+
+171
+00:08:14,009 --> 00:08:16,524
+the corner. The output is a weighted average.
+
+172
+00:08:17,104 --> 00:08:20,028
+Let's move the first value without touching the keys
+
+173
+00:08:20,028 --> 00:08:22,952
+or queries. The percentages stay put, and the output
+
+174
+00:08:22,952 --> 00:08:25,876
+moves about two thirds as far as that value.
+
+175
+00:08:26,136 --> 00:08:28,304
+Now put the value back. Slide the
+
+176
+00:08:28,304 --> 00:08:30,782
+first key to the left instead. This time
+
+177
+00:08:30,782 --> 00:08:33,259
+the triangle stays put, but the weights change.
+
+178
+00:08:33,519 --> 00:08:35,969
+With ordinary softmax, the weights are positive
+
+179
+00:08:35,969 --> 00:08:38,769
+and sum to one. So the output of
+
+180
+00:08:38,769 --> 00:08:41,568
+this one head, before its output projection, must
+
+181
+00:08:41,568 --> 00:08:44,368
+lie inside the triangle or on its boundary.
+
+182
+00:08:44,628 --> 00:08:47,500
+Try to push the answer past a corner by
+
+183
+00:08:47,500 --> 00:08:50,691
+making one score enormous. You can get arbitrarily close to
+
+184
+00:08:50,691 --> 00:08:53,882
+that corner. To move beyond it, you'll need another operation.
+
+185
+00:08:54,462 --> 00:08:57,014
+So far we've calculated just one row. What
+
+186
+00:08:57,014 --> 00:08:59,566
+if we want all three? Stack the queries
+
+187
+00:08:59,566 --> 00:09:02,118
+into a matrix. Put the keys in a
+
+188
+00:09:02,118 --> 00:09:04,670
+second matrix, then turn its rows into columns.
+
+189
+00:09:04,930 --> 00:09:07,220
+Every crossing of a query row and
+
+190
+00:09:07,220 --> 00:09:09,837
+a key column gives one dot product. Divide
+
+191
+00:09:09,837 --> 00:09:12,453
+by the same square root as before. Find
+
+192
+00:09:12,453 --> 00:09:15,070
+our familiar two, zero, one in the middle.
+
+193
+00:09:15,330 --> 00:09:18,622
+Apply softmax across each row separately. Each destination now
+
+194
+00:09:18,622 --> 00:09:21,913
+has its own budget of one. A popular source
+
+195
+00:09:21,913 --> 00:09:25,571
+can receive a lot of attention from several different rows.
+
+196
+00:09:25,831 --> 00:09:29,624
+Finally, multiply by the value matrix. Each row becomes
+
+197
+00:09:29,624 --> 00:09:33,418
+its own mixture of the same three messages. That's
+
+198
+00:09:33,418 --> 00:09:37,634
+scaled dot product attention. Three output vectors, one matrix expression.
+
+199
+00:09:38,214 --> 00:09:40,748
+Now let's train the model to predict swam,
+
+200
+00:09:40,748 --> 00:09:43,281
+given just the first two words. See that
+
+201
+00:09:43,281 --> 00:09:46,132
+highlighted cell? The model can already read the answer.
+
+202
+00:09:46,392 --> 00:09:48,893
+Swam gets nearly a quarter of the weight.
+
+203
+00:09:48,893 --> 00:09:51,708
+Its key even changes the denominator for the other
+
+204
+00:09:51,708 --> 00:09:54,522
+words. We need to remove it before we normalize.
+
+205
+00:09:54,782 --> 00:09:57,825
+For every row, block the columns to its
+
+206
+00:09:57,825 --> 00:10:01,248
+right. Replace those scores with negative infinity. Their exponentials
+
+207
+00:10:01,248 --> 00:10:04,671
+are zero. This staircase is called a causal mask.
+
+208
+00:10:04,931 --> 00:10:07,439
+Look at the middle row. Only seven point
+
+209
+00:10:07,439 --> 00:10:09,948
+three nine and one survive. The first word
+
+210
+00:10:09,948 --> 00:10:12,456
+gets about eighty eight percent. Seal gets the
+
+211
+00:10:12,456 --> 00:10:14,964
+rest. Our point lands on the bottom edge.
+
+212
+00:10:15,544 --> 00:10:18,060
+Suppose we just zeroed the last weight after
+
+213
+00:10:18,060 --> 00:10:20,576
+softmax. The remaining weights would add up to
+
+214
+00:10:20,576 --> 00:10:23,093
+about seventy six percent. Worse, they would still
+
+215
+00:10:23,093 --> 00:10:25,924
+depend on the word we were supposed to hide.
+
+216
+00:10:26,184 --> 00:10:29,099
+Here's the simplest way to catch that bug. Change
+
+217
+00:10:29,099 --> 00:10:32,015
+the last key dramatically. If the middle result changes
+
+218
+00:10:32,015 --> 00:10:34,930
+at all in a causal head, something has leaked.
+
+219
+00:10:35,190 --> 00:10:38,728
+In the correctly masked version, the last score is discarded
+
+220
+00:10:38,728 --> 00:10:42,265
+every time. Change the last value too. The middle result
+
+221
+00:10:42,265 --> 00:10:45,802
+stays put, even though the final position can still change.
+
+222
+00:10:46,062 --> 00:10:49,030
+This gives us a test we can write before
+
+223
+00:10:49,030 --> 00:10:52,328
+we even open a machine learning library. A future token
+
+224
+00:10:52,328 --> 00:10:55,626
+must never change an earlier output in our causal calculation.
+
+225
+00:10:56,206 --> 00:10:59,881
+Let's translate the calculation into Python. The at sign
+
+226
+00:10:59,881 --> 00:11:03,964
+performs matrix multiplication. Transposing the keys lines up the coordinates.
+
+227
+00:11:03,964 --> 00:11:08,048
+The last dimension of the query tells us the divisor.
+
+228
+00:11:08,308 --> 00:11:11,355
+For causal attention, a triangle of true and
+
+229
+00:11:11,355 --> 00:11:14,403
+false entries picks out the allowed positions. Keep
+
+230
+00:11:14,403 --> 00:11:17,451
+their scores. Fill the others with negative infinity.
+
+231
+00:11:17,711 --> 00:11:20,770
+Before exponentiating, subtract each row's maximum. This subtracts
+
+232
+00:11:20,770 --> 00:11:23,828
+the same number from every score in the
+
+233
+00:11:23,828 --> 00:11:26,887
+row. It's like dividing all three strip lengths
+
+234
+00:11:26,887 --> 00:11:30,328
+by the same constant, so the shares stay unchanged.
+
+235
+00:11:30,588 --> 00:11:33,304
+Divide by the row sums and multiply by
+
+236
+00:11:33,304 --> 00:11:36,019
+the values. Run it both ways. There's the
+
+237
+00:11:36,019 --> 00:11:38,735
+point inside the triangle. And there's the point
+
+238
+00:11:38,735 --> 00:11:41,451
+on the edge. The code reproduces our drawing.
+
+239
+00:11:42,031 --> 00:11:44,855
+So, the seal swam. The seal broke. Can
+
+240
+00:11:44,855 --> 00:11:48,032
+changing that last word change the representation of seal?
+
+241
+00:11:48,292 --> 00:11:51,594
+In a bidirectional model, yes, it can. In a
+
+242
+00:11:51,594 --> 00:11:54,896
+strictly causal model, the same prefix at the same
+
+243
+00:11:54,896 --> 00:11:58,566
+positions gives the same state at seal during deterministic inference.
+
+244
+00:11:58,826 --> 00:12:01,826
+But swam and broke can both look back at seal.
+
+245
+00:12:01,826 --> 00:12:04,826
+At those later positions the model can combine the noun
+
+246
+00:12:04,826 --> 00:12:07,826
+and the verb. That's where the two readings can diverge.
+
+247
+00:12:08,086 --> 00:12:10,450
+That's how to read an attention map. Start
+
+248
+00:12:10,450 --> 00:12:13,109
+with the row you care about. Check which columns
+
+249
+00:12:13,109 --> 00:12:15,768
+are allowed. Then follow the weights to the values.
+
+250
+00:12:16,348 --> 00:12:18,371
+Let's work backwards. Suppose our only two
+
+251
+00:12:18,371 --> 00:12:20,682
+values are zero and two. We want an
+
+252
+00:12:20,682 --> 00:12:22,993
+output of one and a half. What gap
+
+253
+00:12:22,993 --> 00:12:25,304
+between the two scores would put us there?
+
+254
+00:12:25,564 --> 00:12:27,625
+Pause here if you'd like to try it.
+
+255
+00:12:27,625 --> 00:12:29,943
+First work backwards from the point. What fraction of
+
+256
+00:12:29,943 --> 00:12:32,261
+the way are we from zero to two? And
+
+257
+00:12:32,261 --> 00:12:34,579
+how much weight is left for the other end?
+
+258
+00:12:37,309 --> 00:12:40,469
+We're three quarters of the way across. So the right
+
+259
+00:12:40,469 --> 00:12:43,629
+endpoint needs three times the weight of the left. Exponentiating
+
+260
+00:12:43,629 --> 00:12:46,789
+the scores must give a ratio of three to one.
+
+261
+00:12:47,049 --> 00:12:49,616
+The gap is the natural logarithm of three.
+
+262
+00:12:49,616 --> 00:12:52,504
+That's about one point one, exactly the rounded score
+
+263
+00:12:52,504 --> 00:12:55,391
+we started with. Now you can choose a blend
+
+264
+00:12:55,391 --> 00:12:58,279
+of two messages and work backwards to the scores.
