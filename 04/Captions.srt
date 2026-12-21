@@ -1,0 +1,252 @@
+1
+00:00:04,000 --> 00:00:10,605
+The seal swam. By the time we reach swam, attention
+can bring in a clue from seal. Now what happens to the
+
+2
+00:00:10,605 --> 00:00:13,259
+information we already had about swimming?
+
+3
+00:00:13,649 --> 00:00:20,132
+Imagine replacing the entire entry for swam with
+whatever the other words sent over. That sounds like a
+
+4
+00:00:20,132 --> 00:00:22,438
+pretty easy way to forget something.
+
+5
+00:00:22,828 --> 00:00:29,399
+A transformer gives the old information a direct path
+forward. The new message gets added along the way.
+
+6
+00:00:29,789 --> 00:00:35,958
+Let's follow two numbers through a whole block. By the
+end, you'll be able to turn off half the block, and
+
+7
+00:00:35,958 --> 00:00:37,746
+predict exactly what survives.
+
+8
+00:00:38,926 --> 00:00:44,511
+Here's our route. We're using a decoder with
+normalization before each branch. You'll hear this
+
+9
+00:00:44,511 --> 00:00:45,965
+called a pre norm block.
+
+10
+00:00:46,355 --> 00:00:53,033
+First, attention reads across the allowed words. Each
+position gets an update. Add that update to the
+
+11
+00:00:53,033 --> 00:00:53,950
+original row.
+
+12
+00:00:54,340 --> 00:01:00,839
+Then a small neural network works on each updated row
+separately. All the positions use the same network,
+
+13
+00:01:00,839 --> 00:01:04,149
+but this time there's no looking across the sentence.
+
+14
+00:01:04,539 --> 00:01:10,922
+Add its answer too. Those two additions are called
+residual connections. Let's slow down and put numbers
+
+15
+00:01:10,922 --> 00:01:11,956
+on both of them.
+
+16
+00:01:13,136 --> 00:01:19,257
+Start the row for swam at three, four. Before
+attention reads it, we'll rescale a copy using root
+
+17
+00:01:19,257 --> 00:01:20,943
+mean square normalization.
+
+18
+00:01:21,333 --> 00:01:27,771
+Square the entries. Nine and sixteen. Their average is
+twelve and a half. Take the square root, and we get
+
+19
+00:01:27,771 --> 00:01:29,516
+about three point five four.
+
+20
+00:01:29,906 --> 00:01:36,114
+Divide both entries by that number. The result is
+about point eight five, one point one three. The
+
+21
+00:01:36,114 --> 00:01:39,500
+original three and four are still on the direct path.
+
+22
+00:01:39,890 --> 00:01:46,540
+We'll use unit gains and leave out the tiny
+stabilizing constant for this nonzero example. In code
+
+23
+00:01:46,540 --> 00:01:51,713
+we add that constant before the square root so even an
+all zero row is safe.
+
+24
+00:01:52,893 --> 00:01:59,269
+Now let's zoom in on the attention branch. Imagine
+we've already projected our normalized rows into
+
+25
+00:01:59,269 --> 00:02:04,114
+values. We'll pick simple values and scores to make
+the arithmetic visible.
+
+26
+00:02:04,504 --> 00:02:11,074
+Give the three words weights of one quarter, one half,
+and one quarter. The middle word, seal, sends the pair
+
+27
+00:02:11,074 --> 00:02:11,731
+two, zero.
+
+28
+00:02:12,121 --> 00:02:18,967
+The first word sends zero, zero. Swam itself sends
+zero, four. Take the weighted sum. We get one from
+
+29
+00:02:18,967 --> 00:02:20,645
+seal, and one from swam.
+
+30
+00:02:21,035 --> 00:02:27,432
+With an identity output projection, the message is
+one, one. Add it to three, four. Our working row is
+
+31
+00:02:27,432 --> 00:02:28,426
+now four, five.
+
+32
+00:02:29,606 --> 00:02:36,458
+The second branch starts from four, five. Normalize
+again. The new root mean square is the square root of
+
+33
+00:02:36,458 --> 00:02:37,686
+twenty point five.
+
+34
+00:02:38,076 --> 00:02:45,673
+Call those normalized entries a and b. For our little
+network, make three hidden features. Take a, b minus
+
+35
+00:02:45,673 --> 00:02:46,951
+a, and a minus b.
+
+36
+00:02:47,341 --> 00:02:54,415
+Now use a rectifier. It keeps positive numbers and
+clips negative ones to zero. Since b is bigger, the
+
+37
+00:02:54,415 --> 00:02:56,064
+third feature vanishes.
+
+38
+00:02:56,454 --> 00:03:02,581
+Project back to two numbers. We'll keep the first
+feature and subtract the third from the second. Our
+
+39
+00:03:02,581 --> 00:03:05,584
+update is about point eight eight, point two two.
+
+40
+00:03:06,764 --> 00:03:13,494
+Add that update to four, five. We finish at about four
+point eight eight, five point two two. We started with
+
+41
+00:03:13,494 --> 00:03:15,697
+two numbers, and we still have two.
+
+42
+00:03:16,087 --> 00:03:22,136
+Here's a quick check. If we set the last projection of
+the little network to zero, and there's no bias,
+
+43
+00:03:22,136 --> 00:03:22,892
+what's left?
+
+44
+00:03:23,282 --> 00:03:30,063
+We get four, five. Attention still made its
+contribution. Now set the attention output projection
+
+45
+00:03:30,063 --> 00:03:31,239
+to zero as well.
+
+46
+00:03:31,629 --> 00:03:38,398
+We're back at three, four. Both branches can compute
+all they want. If neither writes anything back, this
+
+47
+00:03:38,398 --> 00:03:41,080
+block passes the input through unchanged.
+
+48
+00:03:42,260 --> 00:03:48,859
+Stack another block on top. Its attention can now read
+rows that already contain clues from neighboring
+
+49
+00:03:48,859 --> 00:03:52,159
+words. That's how information can travel in stages.
+
+50
+00:03:52,549 --> 00:03:59,502
+In our decoder, after the last block, we normalize
+once more. A final linear map gives one score for each
+
+51
+00:03:59,502 --> 00:04:01,142
+token in the vocabulary.
+
+52
+00:04:01,532 --> 00:04:08,170
+Suppose our whole vocabulary had just two possible
+endings. If upstream beats away by the natural log of
+
+53
+00:04:08,170 --> 00:04:12,280
+three, softmax gives upstream three quarters of the
+probability.
+
+54
+00:04:12,670 --> 00:04:19,109
+That's the same calculation we started with in episode
+one. Back then we were choosing how to mix messages.
+
+55
+00:04:19,109 --> 00:04:22,448
+Here we're choosing a distribution over the next
+token.
+

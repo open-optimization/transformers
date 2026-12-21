@@ -1,0 +1,7 @@
+00:00 01 · Two clues in one sentence
+00:33 02 · One set of weights
+01:03 03 · A budget for each head
+01:35 04 · Where the weights come from
+02:12 05 · Learning the two views
+02:51 06 · Putting the pieces together
+03:24 07 · Check the dimensions

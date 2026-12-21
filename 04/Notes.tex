@@ -1,0 +1,78 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.84in,headheight=16pt]{geometry}
+\usepackage{amsmath,amssymb,xcolor,fancyhdr,hyperref,graphicx}
+\usepackage[T1]{fontenc}\usepackage{lmodern}
+\definecolor{sea}{HTML}{006787}\definecolor{brick}{HTML}{AA4035}\definecolor{ink}{HTML}{102B3A}\definecolor{mist}{HTML}{EAF5FA}
+\hypersetup{pdftitle={Transformers},colorlinks=true,linkcolor=sea}
+\pagestyle{fancy}\fancyhf{}\lhead{\sffamily\bfseries\color{sea}OPEN OPTIMIZATION}\rhead{\sffamily\small LECTURE NOTES \quad / \quad \thepage}
+\lfoot{\sffamily\small\color{sea}Transformers 04 \quad / \quad Worked examples}\rfoot{\sffamily\small\color{brick}Open Optimization}
+\setlength{\parindent}{0pt}\linespread{1.11}
+\begin{document}\color{ink}
+\setlength{\parskip}{8pt}
+\newcommand{\partpage}[2]{\clearpage{\sffamily\bfseries\color{brick}#1}\par{\LARGE\bfseries #2}\par}
+\newcommand{\key}[1]{\par{\large\bfseries\color{sea}#1}\par}
+\newcommand{\try}[1]{\par\textbf{\color{brick}Exercise.} #1}
+\newcommand{\ans}{\par\textbf{\color{sea}Solution.} }
+\newcommand{\sm}{\operatorname{softmax}}
+\newcommand{\R}{\mathbb R}
+\partpage{SCENES 01--03}{Inside a transformer block}
+A decoder keeps a row of $d$ features at every token. Attention can move information between rows. A feed-forward network then transforms the features within each row. In the pre-normalized architecture used here the two branches read normalized copies and add their answers to the running state:
+\[
+ U=X+\operatorname{Attn}(N_1(X)),\qquad
+ Y=U+\operatorname{FFN}(N_2(U)).
+\]
+The operations $N_1,N_2$ normalize rows independently and may have distinct learned gains. Both updates must return the same shape as their input, but the intermediate computations can be wider. This is one common block design. The original Transformer paper placed normalization after each residual addition.
+
+\key{An exact normalization calculation}
+For a single row $x$, let $r^2=d^{-1}\sum_i x_i^2$. Root mean square normalization is
+\[
+ N(x)_i=g_i x_i/\sqrt{r^2+\varepsilon}.
+\]
+Choose unit gains and temporarily set $\varepsilon=0$ for a nonzero row. For $x=(3,4)$ the denominator is $\sqrt{25/2}$, giving $N(x)\approx(.8485,1.1314)$. Its mean square is one and its Euclidean length is $\sqrt2$. The direct path still carries $(3,4)$.
+
+\key{Scale versus shift}
+For positive $c$ and zero stabilizer, $r(cx)=cr(x)$, so $N(cx)=N(x)$. This statement is only approximate with a positive stabilizer. RMS normalization does not subtract the mean. Adding the same offset to both coordinates changes their ratio in general. For instance, $(3,4)$ and $(4,5)$ point in different directions.
+
+\try{What happens to $N(0)$? If $g=(2,1)$, must the normalized row have unit mean square?}
+\ans A positive stabilizer gives a zero row. With zero stabilizer the expression is undefined. Nonuniform gains change the mean square. In our example the scaled coordinates have squared values $4(9/12.5)$ and $16/12.5$, whose average is $2.08$.
+
+\partpage{SCENES 04--05}{Trace every number through the block}
+Take the row for swam in \emph{The seal swam}. We specify the already projected values and scaled logits directly. They are teaching inputs, so no pretrained model or hidden training data are needed. The last row can read all three tokens.
+\[
+ A_{3,:}=\sm(0,\log2,0)=(1/4,1/2,1/4),\qquad
+ V=\begin{bmatrix}0&0\\2&0\\0&4\end{bmatrix}.
+\]
+The product is $(1,1)$ since the middle token supplies $2/2$ to the first coordinate and the last supplies $4/4$ to the second. With an identity output map the first addition gives $u=(3,4)+(1,1)=(4,5)$.
+
+\key{An explicit feed-forward network}
+Normalize the updated state, not the old state. Write $(a,b)=(4,5)/\sqrt{20.5}$. Treat this pair as a column for the next two matrix products. Define
+\[
+ W_1=\begin{bmatrix}1&0\\-1&1\\1&-1\end{bmatrix},\qquad
+ W_2=\begin{bmatrix}1&0&0\\0&1&-1\end{bmatrix}.
+\]
+Then $W_1(a,b)^\top=(a,b-a,a-b)^\top$. The rectifier $t^+=\max(t,0)$ leaves $(a,b-a,0)^\top$ because $b>a>0$. Multiplication by $W_2$ returns $(a,b-a)^\top$. Adding that update gives
+\[
+ y=(4,5)+(4,1)/\sqrt{20.5}\approx(4.88345,5.22086).
+\]
+A subtle feature of these weights is that $t^+-(-t)^+=t$. The last two hidden units together recover the signed difference even when the order of the inputs flips. The first coordinate still implements a genuine rectifier.
+
+\try{Swap the coordinates of $u$ before the second branch. Predict the new update and final state.}
+\ans The denominator stays the same. The second hidden feature becomes zero and the third is positive. The resulting update is $(5,-1)/\sqrt{20.5}$ and the new state is approximately $(6.1043,3.7791)$. A nonnegative hidden layer can produce a negative update through its output projection.
+
+\partpage{SCENES 06--07 \quad / \quad EXTENSION}{What the shortcut guarantees}
+Set $W_2=0$ with zero bias. The second branch contributes exactly zero even though its hidden features can be nonzero. The output is $u=(4,5)$. If the attention output projection is also zero, the whole block returns $(3,4)$. This test is specific to the placement of normalization. A post-normalized block may still normalize a row after adding zero.
+
+\key{An intervention that requires recomputation}
+Turn off only the attention update. The feed-forward branch now sees $N(3,4)$ rather than $N(4,5)$. It adds $(3,1)/\sqrt{12.5}$ and returns about $(3.849,4.283)$. Subtracting $(1,1)$ from the original output would give a different answer. This is why an ablation experiment must rerun all downstream operations.
+
+For a differentiable update $F$, the derivative of $x+F(x)$ is $I+J_F(x)$. The identity gives a direct path for perturbations, but it cannot guarantee a large gradient. The example $F(x)=-x$ cancels that path exactly.
+
+\key{The next prediction}
+After stacking blocks, normalize the final row and apply a map from width $d$ to the vocabulary size. Softmax now runs over candidate tokens. For a two-token vocabulary with scores $(\log3,0)$ the probabilities are $(.75,.25)$. The same normalization in attention ran over source positions. The two distributions answer different questions.
+
+\try{If upstream is correct, what is the natural-log loss? What happens if a third token with score zero enters the vocabulary?}
+\ans The loss is $-\log(.75)\approx.288$. With another competitor the probability becomes $3/(3+1+1)=.6$ and the loss rises to about $.511$. The pairwise odds between the original two candidates remain three to one.
+
+\key{Read further}
+Zhang and Sennrich, \href{https://arxiv.org/abs/1910.07467}{Root Mean Square Layer Normalization}. For the placement of normalization see \href{https://arxiv.org/abs/2002.04745}{Xiong et al.} The lab includes a separate end-to-end example with actual query, key and value maps.
+\end{document}

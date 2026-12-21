@@ -1,0 +1,90 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.84in,headheight=16pt]{geometry}
+\usepackage{amsmath,amssymb,xcolor,fancyhdr,hyperref,graphicx}
+\usepackage[T1]{fontenc}\usepackage{lmodern}
+\definecolor{sea}{HTML}{006787}\definecolor{brick}{HTML}{AA4035}\definecolor{ink}{HTML}{102B3A}\definecolor{mist}{HTML}{EAF5FA}
+\hypersetup{pdftitle={Transformers},colorlinks=true,linkcolor=sea}
+\pagestyle{fancy}\fancyhf{}\lhead{\sffamily\bfseries\color{sea}OPEN OPTIMIZATION}\rhead{\sffamily\small LECTURE NOTES \quad / \quad \thepage}
+\lfoot{\sffamily\small\color{sea}Transformers 02 \quad / \quad Worked examples}\rfoot{\sffamily\small\color{brick}Open Optimization}
+\setlength{\parindent}{0pt}\linespread{1.11}
+\begin{document}\color{ink}
+\setlength{\parskip}{8pt}
+\newcommand{\partpage}[2]{\clearpage{\sffamily\bfseries\color{brick}#1}\par{\LARGE\bfseries #2}\par}
+\newcommand{\key}[1]{\par{\large\bfseries\color{sea}#1}\par}
+\newcommand{\try}[1]{\par\textbf{\color{brick}Exercise.} #1}
+\newcommand{\ans}{\par\textbf{\color{sea}Solution.} }
+\newcommand{\sm}{\operatorname{softmax}}
+\newcommand{\R}{\mathbb R}
+\partpage{SCENES 01--03}{Why use multiple heads?}
+At the last word of \emph{seal swam upstream}, consider two questions. Which word suggests an animal? Which suggests an action? These are prompts for designing our example. A learned head has no assigned linguistic job. We choose parameters that let us isolate one difference between one head and two.
+
+\key{The geometric limit of one budget}
+Use a row for each word. Fix the value matrix $V$ and let a row $w$ of weights vary. Then
+\[
+ V=\begin{bmatrix}1&0\\0&1\\0&0\end{bmatrix},\qquad
+ wV=(w_1,w_2),\qquad w_i\ge0,\quad\sum_iw_i=1.
+\]
+With $w=(0.4,0.4,0.2)$ both coordinates equal $0.4$. Increasing one coordinate consumes some of the budget available to the other. In fact the attainable closure is exactly the triangle $u,v\ge0,\ u+v\le1$. To see the reverse inclusion choose $w=(u,v,1-u-v)$. Finite unmasked logits yield strictly positive weights, so the boundary is reached only as a limit or with masking.
+
+The target $(0.8,0.8)$ lies outside that triangle. Making a value wider still applies the same scalar weight to all its coordinates. A separate head can supply an independent row of weights.
+
+\key{Two scalar reads}
+Let the first head use the first column of $V$ and the second head use the second column. For the last token choose
+\[
+ a=(.8,.1,.1),\quad b=(.1,.8,.1),\qquad
+ [aV_{:,1},\,bV_{:,2}]=[.8,.8].
+\]
+The closure is now a square. For any desired pair $(u,v)\in[0,1]^2$, split the unused mass $1-u$ across the other two positions of head one and do the same with $1-v$ in head two. Each head still obeys its own normalization constraint.
+
+\try{Does this prove that one trained head can never emit $(.8,.8)$?}
+\ans No. A learned map could change the value rows. For example, if all three rows were $(.8,.8)$ any weights would work. The comparison holds the source features fixed and asks which mixtures can be formed before the output projection.
+
+\partpage{SCENES 04--06}{Design the logits, then the projections}
+Suppose a chosen position should receive probability $p$ among three candidates. Give the other two scores zero. If the chosen score is $s$, then
+\[
+ p=\frac{e^s}{e^s+2}\quad\Longrightarrow\quad s=\log\frac{2p}{1-p}.
+\]
+For $p=.8$ we need $\log 8$. Using the two-position formula from episode 1 would give $\log4$ and a weight of only $4/6$. The difference comes from the second competitor.
+
+\key{Realize both rows with one input}
+Append a constant feature to each card. Use columns of the following projection matrices for heads 1 and 2 respectively:
+\[
+ X=\begin{bmatrix}1&0&1\\0&1&1\\0&0&1\end{bmatrix},\quad
+ W_Q=\begin{bmatrix}0&0\\0&0\\1&1\end{bmatrix},\quad
+ W_V=\begin{bmatrix}1&0\\0&1\\0&0\end{bmatrix},\quad
+ W_K=(\log8)W_V.
+\]
+Each column of $XW_Q$ is all ones. The first column of $XW_K$ is $(\log8,0,0)^\top$. The head width is one, so the scale divisor is one. At the final row all keys are visible. The softmax therefore returns the desired first row $a$. The second column gives $b$. Earlier rows require their own masks.
+
+\key{Why concatenate before projecting?}
+For row vectors define
+\[
+ [h_1,h_2]W^O=[h_1,h_2]\begin{bmatrix}1&1\\1&-1\end{bmatrix}
+ =[h_1+h_2,h_1-h_2].
+\]
+This map is invertible. Recover each head by adding or subtracting the outputs and dividing by two. Averaging first would lose the difference forever. A general learned projection can also discard information if it has deficient rank.
+
+\try{Choose the second head's preferred score so that the projected result is $(1.3,.3)$ with the first head fixed.}
+\ans The second read must equal $.5$. The required score is $\log2$. Check that $\sm(0,\log2,0)=(.25,.5,.25)$.
+
+\partpage{SCENE 07 \quad / \quad EXTENSION}{Dimensions, cost and shared keys}
+Let the input have $n$ rows and width $d$. In standard equal-width attention with $H$ heads let $r=d/H$. For each head $h$,
+\[
+ Q_h,K_h,V_h\in\R^{n\times r},\quad
+ A_h=\sm_{\rm row}(Q_hK_h^\top/\sqrt r+M),\quad
+ Y=[A_1V_1\mid\cdots\mid A_HV_H]W^O.
+\]
+The mask $M$ blocks future keys in a causal decoder. It is shared by the heads even when the scores differ. Each $A_h$ has shape $n\times n$. Each product $A_h V_h$ has shape $n\times r$. Joining columns restores width $d$, and $W^O$ is $d\times d$.
+
+\key{Where the work goes}
+For $n=3,d=8,H=2$ there are two score tables of nine entries each. A causal mask permits six entries per table. In a dense implementation, computing all scores requires $2\cdot9\cdot4=72$ scalar multiplications. Mixing values costs the same again. In general the two products cost $2n^2d$ multiplications, excluding projections and softmax. Materializing all tables uses $Hn^2$ entries even at fixed $d$. Tiled implementations can avoid storing the full tables.
+
+\key{An extension for generation}
+A decoder can cache past keys and values to avoid projecting the same prefix again. Standard attention stores $2nHr$ scalars per layer per sequence. With grouped-query attention the $H$ query heads share $G$ sets of keys and values. Holding head width fixed, the cache becomes $2nGr$. Each query head still computes its own scores. Sharing the stored vectors and sharing the attention weights are different operations.
+
+\try{For 32 query heads, 8 key/value groups, width 128 per head and 4096 tokens, how much two-byte storage does this save per layer?}
+\ans The standard cache is $2(4096)(32)(128)(2)$ bytes, or 64 MiB. Grouping reduces this to 16 MiB, saving 48 MiB, excluding metadata. Actual speed depends on implementation.
+
+\key{Read further}
+\href{https://arxiv.org/abs/1706.03762}{Vaswani et al., Section 3.2.2} and \href{https://arxiv.org/abs/2305.13245}{Ainslie et al., GQA}.
+\end{document}

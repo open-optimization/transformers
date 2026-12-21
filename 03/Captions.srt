@@ -1,0 +1,240 @@
+1
+00:00:04,000 --> 00:00:10,293
+Dogs chase cats. Cats chase dogs. If you're the cat,
+the order of those words matters quite a bit.
+
+2
+00:00:10,683 --> 00:00:16,455
+Let's put a period at the end of each sentence, and
+ask what the period can read in the very first
+
+3
+00:00:16,455 --> 00:00:17,446
+attention layer.
+
+4
+00:00:17,836 --> 00:00:24,496
+It can see every word before it. But suppose we give
+the layer only word identities, with no position
+
+5
+00:00:24,496 --> 00:00:25,345
+information.
+
+6
+00:00:25,735 --> 00:00:32,150
+Here's the surprise. Even with lots of heads, the
+period gets exactly the same message in both
+
+7
+00:00:32,150 --> 00:00:33,906
+sentences. Let's see why.
+
+8
+00:00:35,086 --> 00:00:41,593
+Picture four cards, including the period. Our final
+query gives dogs half the weight, chase a quarter,
+
+9
+00:00:41,593 --> 00:00:44,878
+cats a fifth, and the period the last five percent.
+
+10
+00:00:45,268 --> 00:00:52,156
+For easy arithmetic, use a value of two for dogs,
+minus one for cats, and zero for the others. The
+
+11
+00:00:52,156 --> 00:00:54,313
+answer is one minus point two.
+
+12
+00:00:54,703 --> 00:01:01,668
+Now swap the nouns. The keys move with the words, so
+the weights move too. And each weight still multiplies
+
+13
+00:01:01,668 --> 00:01:03,023
+the very same value.
+
+14
+00:01:03,413 --> 00:01:09,829
+We're just adding the same terms in a different order.
+That argument is for this last row in layer one.
+
+15
+00:01:09,829 --> 00:01:14,950
+Earlier rows have different causal prefixes. Later
+layers can use that difference.
+
+16
+00:01:16,130 --> 00:01:22,328
+One way to break the tie is called rotary position
+embedding, or rope. Instead of writing a position
+
+17
+00:01:22,328 --> 00:01:25,703
+number on each value, we'll turn the queries and keys.
+
+18
+00:01:26,093 --> 00:01:32,694
+Draw a key as an arrow pointing right. Pick a turn of
+thirty degrees per step. That's a teaching example, so
+
+19
+00:01:32,694 --> 00:01:34,329
+we can do the math by eye.
+
+20
+00:01:34,719 --> 00:01:41,820
+At position zero, leave the arrow alone. At position
+one, turn it thirty degrees. At position two, turn it
+
+21
+00:01:41,820 --> 00:01:42,284
+sixty.
+
+22
+00:01:42,674 --> 00:01:48,318
+Apply the same rule to the query at the period. It's
+at position three, so an arrow that started out
+
+23
+00:01:48,318 --> 00:01:50,497
+pointing right now points straight up.
+
+24
+00:01:51,677 --> 00:01:57,853
+Let's give dogs that right pointing key, and the
+period that right pointing query. We'll look at the
+
+25
+00:01:57,853 --> 00:02:00,543
+raw dot product, before scaling or softmax.
+
+26
+00:02:00,933 --> 00:02:07,857
+With dogs first, its arrow stays horizontal. The query
+points up. Those two unit arrows make a right angle,
+
+27
+00:02:07,857 --> 00:02:09,780
+so their dot product is zero.
+
+28
+00:02:10,170 --> 00:02:16,775
+Now put dogs at position two. The key turns sixty
+degrees. It's only thirty degrees away from the query.
+
+29
+00:02:17,165 --> 00:02:23,543
+The dot product jumps to the cosine of thirty degrees.
+That's about point eight seven. Moving the word has
+
+30
+00:02:23,543 --> 00:02:27,417
+changed its score, even though its original key stayed
+the same.
+
+31
+00:02:28,597 --> 00:02:35,630
+Now for my favorite part. Slide both arrows forward
+one position. The key turns from sixty degrees to
+
+32
+00:02:35,630 --> 00:02:39,836
+ninety. The query turns from ninety to a hundred and
+twenty.
+
+33
+00:02:40,226 --> 00:02:45,444
+They still have thirty degrees between them. So that
+dot product stays right where it was.
+
+34
+00:02:45,834 --> 00:02:52,662
+Try moving both again. Same result. What matters here
+is how far apart the positions are, along with the
+
+35
+00:02:52,662 --> 00:02:54,808
+original directions and lengths.
+
+36
+00:02:55,198 --> 00:03:01,299
+That doesn't promise the whole model ignores a new
+prefix. Adding words could change the softmax
+
+37
+00:03:01,299 --> 00:03:05,135
+denominator. We're holding the original query and key
+fixed.
+
+38
+00:03:06,315 --> 00:03:13,296
+Let's write that in matrix form. Call the query
+position m, and the key position n. Each step turns an
+
+39
+00:03:13,296 --> 00:03:15,058
+arrow by the angle theta.
+
+40
+00:03:15,448 --> 00:03:21,897
+Take the dot product of the two rotated vectors.
+Transposing the first product puts the query on the
+
+41
+00:03:21,897 --> 00:03:25,026
+left, followed by the transpose of its rotation.
+
+42
+00:03:25,416 --> 00:03:31,898
+For a rotation, the transpose turns backwards. So we
+undo m steps, and take n steps forward.
+
+43
+00:03:32,288 --> 00:03:39,378
+That's n minus m steps. Shift both positions by a
+thousand, and the thousand cancels. This is where
+
+44
+00:03:39,378 --> 00:03:41,931
+relative position enters the score.
+
+45
+00:03:43,111 --> 00:03:49,923
+A real head has room for many pairs of coordinates.
+Each pair can turn at a different rate. Imagine a fast
+
+46
+00:03:49,923 --> 00:03:51,324
+hand and a slow hand.
+
+47
+00:03:51,714 --> 00:03:57,902
+With our thirty degree step, twelve steps bring the
+fast hand all the way around. That pair alone can't
+
+48
+00:03:57,902 --> 00:04:00,044
+distinguish twelve steps from zero.
+
+49
+00:04:00,434 --> 00:04:07,017
+A second pair turning five degrees per step has only
+moved sixty degrees by then. Adding the contributions
+
+50
+00:04:07,017 --> 00:04:09,970
+gives the head more information about distance.
+
+51
+00:04:10,360 --> 00:04:16,651
+We've now built a message that can depend on order.
+Where does it go? In the next episode we'll follow one
+
+52
+00:04:16,651 --> 00:04:19,415
+token all the way through a transformer block.
+

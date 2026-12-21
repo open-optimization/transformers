@@ -1,0 +1,117 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.84in,headheight=16pt]{geometry}
+\usepackage{amsmath,amssymb,xcolor,fancyhdr,hyperref,graphicx}
+\usepackage[T1]{fontenc}\usepackage{lmodern}
+\definecolor{sea}{HTML}{006787}\definecolor{brick}{HTML}{AA4035}\definecolor{ink}{HTML}{102B3A}\definecolor{mist}{HTML}{EAF5FA}
+\hypersetup{pdftitle={Transformers},colorlinks=true,linkcolor=sea}
+\pagestyle{fancy}\fancyhf{}\lhead{\sffamily\bfseries\color{sea}OPEN OPTIMIZATION}\rhead{\sffamily\small LECTURE NOTES \quad / \quad \thepage}
+\lfoot{\sffamily\small\color{sea}Transformers 01 \quad / \quad Worked examples}\rfoot{\sffamily\small\color{brick}Open Optimization}
+\setlength{\parindent}{0pt}\linespread{1.11}
+\begin{document}\color{ink}
+\setlength{\parskip}{8pt}
+\newcommand{\partpage}[2]{\clearpage{\sffamily\bfseries\color{brick}#1}\par{\LARGE\bfseries #2}\par}
+\newcommand{\key}[1]{\par{\large\bfseries\color{sea}#1}\par}
+\newcommand{\try}[1]{\par\textbf{\color{brick}Exercise.} #1}
+\newcommand{\ans}{\par\textbf{\color{sea}Solution.} }
+\newcommand{\sm}{\operatorname{softmax}}
+\newcommand{\R}{\mathbb R}
+\partpage{SCENES 01--07, 13, 22}{How attention works}
+Read \emph{The seal} and stop. You might imagine a marine mammal or a piece of wax. The ending \emph{swam} favors the first reading. \emph{Broke when I opened the envelope} favors the second. Where in a language model could that revision happen?
+
+A bidirectional layer lets position 2 use position 3. A causal decoder restricts row $i$ to positions $j\le i$. It can encode a guess about the ending at position 2, but only position 3 and later can combine both clues. When training on a complete sentence, this restriction prevents copying the target. Actual tokenizers can split a word into pieces, so masks use token indices.
+
+\key{From a preference to a weight}
+A query represents a question, a key lets us score a candidate and a value supplies its message. For values $v_L=0,v_R=2$ and a right-hand weight $p$, the message is $y=(1-p)v_L+pv_R=2p$. The weights form a distribution. The message can exceed one.
+
+A score of zero has exponential one and still receives a positive share. Divide numerator and denominator by $e^{s_R}$ to see why only the gap $\Delta=s_R-s_L$ matters:
+\[
+ p=\frac{e^{s_R}}{e^{s_L}+e^{s_R}}=\frac{1}{1+e^{-\Delta}},\qquad
+ \Delta=\log\frac{p}{1-p}.
+\]
+For $75\%$ use $\log 3=1.098612\ldots$. The video's rounded gap of $1.1$ gives $p\approx0.75026$, so $y\approx1.50052$. The discrepancy comes from rounding.
+
+\key{Moving the balance or moving the endpoints}
+Increasing $v_R$ by one changes $y$ by $p$ if scores stay fixed. Changing a score affects both weights. Differentiating with respect to the gap gives
+\[
+ p'=p(1-p),\qquad y'=(v_R-v_L)p(1-p).
+\]
+The weight changes fastest at a tie because $p(1-p)=1/4-(p-1/2)^2$. If the messages are identical, even a dramatic shift in attention leaves the output unchanged.
+
+\try{With endpoints $-2$ and $6$, choose scores giving a message of $4$. Can you get $7$?}
+\ans Solve $-2+8p=4$ to obtain $p=3/4$. Scores $(0,\log3)$ work. A weighted average with nonnegative weights summing to one cannot leave $[-2,6]$.
+
+\partpage{SCENES 08--12, 15--17}{From one query to the whole matrix}
+Stack $n$ token representations as rows of $X\in\R^{n\times d}$. Let $W_Q,W_K$ have shape $d\times d_k$ and $W_V$ have shape $d\times d_v$. Each map applies to every row. Then
+\[
+ Q=XW_Q,\quad K=XW_K,\quad V=XW_V,\quad
+ S=QK^\top/\sqrt{d_k},\quad A=\sm_{\rm row}(S),\quad Y=AV.
+\]
+Entry $S_{ij}$ pairs the query at destination $i$ with the key at source $j$. Row $i$ of $A$ tells us how to mix rows of $V$. Orientation matters because $A$ usually is not symmetric.
+
+\key{Reproduce the lab without a computer}
+Use $X=I_3$ so that the projection matrices themselves supply the rows. These are constructed examples. The two-word warm-up used different scores.
+\[
+ Q=\sqrt2\begin{bmatrix}0&1\\1&0\\1&1\end{bmatrix},\quad
+ K=\begin{bmatrix}2&1\\0&2\\1&-1\end{bmatrix},\quad
+ V=\begin{bmatrix}2&0\\0&0\\0&2\end{bmatrix},\quad
+ S=\begin{bmatrix}1&2&-1\\2&0&1\\3&2&0\end{bmatrix}.
+\]
+The query for seal selects the first coordinate of each key after scaling. Its weights and output are
+\[
+ A_{2,:}=\frac{(e^2,1,e)}{e^2+1+e}\approx(0.6652,0.0900,0.2447),
+ \qquad Y_{2,:}\approx(1.3305,0.4895).
+\]
+The output lies in the triangle with corners $(2,0),(0,0),(0,2)$. In general a head returns a convex combination of its value rows. Later projections and residual additions can move the result outside that hull.
+
+\key{Stable computation}
+The common factor $e^{-c}$ cancels in every softmax ratio. Choose $c=\max_i s_i$. Then all exponentials are at most one and at least one equals one. For example, $(1000,1001)$ becomes $(-1,0)$ without changing the exact weights. Subtract the maximum separately in each row after masking.
+
+\try{Can you recover the weights from a point $(u,v)$ in this triangle? What if we duplicate the first value?}
+\ans The first and third weights are $u/2$ and $v/2$. The remaining weight is $1-(u+v)/2$. With duplicate values only their combined weight is identifiable. Be cautious about inferring a unique explanation from a message.
+\partpage{SCENES 13--16}{Why divide by the square root?}
+Suppose $q_i,k_i$ are independent with zero means and unit variances, and the pairs are independent across $i$. For $Z_i=q_i k_i$,
+\[
+ \mathbb E[Z_i]=0,\qquad \mathbb E[Z_i^2]=
+ \mathbb E[q_i^2]\mathbb E[k_i^2]=1,\qquad
+ \operatorname{Var}(Z_i)=1.
+\]
+Variances of independent terms add. Standard deviations do not. Consequently
+\[
+ \operatorname{Var}(q^\top k)=d_k,\qquad
+ \operatorname{SD}(q^\top k)=\sqrt{d_k},\qquad
+ \operatorname{Var}\left(\frac{q^\top k}{\sqrt{d_k}}\right)=1.
+\]
+For width 64 an unscaled score has standard deviation 8 in this model. A gap of 8 gives odds near 2981 to 1. After division by 8 that same gap gives odds near 2.72 to 1. Scaling helps keep softmax responsive as the width changes. Trained features can be correlated, so unit variance is a motivation under assumptions.
+
+\key{A sensitivity calculation beyond the video}
+For one row write $a_j=e^{s_j}/\sum_\ell e^{s_\ell}$. Differentiating the numerator contributes $a_j$ only if $j=r$. Differentiating the common denominator always contributes $-a_j a_r$. Thus
+\[
+ \frac{\partial a_j}{\partial s_r}=a_j(\mathbf 1_{j=r}-a_r),
+ \qquad \frac{\partial y}{\partial s_r}=a_r(v_r-y).
+\]
+To get the second identity, multiply the first by $v_j$ and sum over $j$. Raising one score pulls the message toward that value. By contrast, adding a vector $\delta$ to $v_r$ with weights fixed moves the message by exactly $a_r\delta$. A trained model can change queries, keys and values together. This partial derivative isolates one intervention.
+
+For the previous page's seal query, increasing the first score gives an initial rate of change $0.6652(2-1.3305,-0.4895)\approx(0.445,-0.326)$. The second component decreases even though we changed only the score of the first position.
+
+\try{What if all $d_k$ products equal the same random variable of variance one?}
+\ans The sum is $d_k Z_1$ with variance $d_k^2$. After scaling the variance is $d_k$. The missing assumption is independence across coordinates, or at least zero cross-covariances.
+
+\partpage{SCENES 18--21}{A causal mask and a test that can fail}
+For a decoder, choose $M_{ij}=0$ when $j\le i$ and $M_{ij}=-\infty$ otherwise. Compute $B=\sm_{\rm row}(S+M)$. A forbidden position contributes zero to both the numerator and the denominator. In the second row,
+\[
+ B_{2,:}=\frac{(e^2,1,0)}{e^2+1},\qquad (BV)_{2,:}\approx(1.7616,0).
+\]
+The first component increased because the available positions now share the whole budget. If we instead zero the last weight after softmax without renormalizing, the first component stays at $1.3305$. The missing mass depends on the hidden word.
+
+\key{An adversarial example}
+Let the forbidden score be $t$. The incorrect first component becomes $2e^2/(e^2+1+e^t)$, which tends to zero as $t$ grows. A correct implementation has derivative zero with respect to $t$. The lab checks this property by changing future queries, keys and values across 100 trials. A proof explains why it must hold for every input.
+
+\key{Why the entire prefix is invariant}
+At layer zero, shared tokens at shared positions have identical representations. Assume this holds through layer $\ell$. For any position in the prefix, its allowed keys and values are all inside that prefix. They agree by induction, as does the query. Each resulting weighted sum agrees. Positionwise maps, residual additions and per-token normalization preserve equality, completing the induction. This assumes deterministic evaluation and no other path that mixes in future tokens.
+
+\try{A padded query has no allowed keys. Why is $-\infty$ everywhere dangerous?}
+\ans Subtracting the row maximum would yield $-\infty-(-\infty)$, which is undefined. Skip the row or define a zero result outside the softmax. For ordinary causal attention the diagonal is allowed and prevents this issue.
+
+\key{Further reading}
+Vaswani et al., \href{https://arxiv.org/abs/1706.03762}{Attention Is All You Need}, Sections 3.2 and 3.5. Compare the original encoder and decoder masks with the two calculations above.
+\end{document}

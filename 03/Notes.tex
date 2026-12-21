@@ -1,0 +1,82 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.84in,headheight=16pt]{geometry}
+\usepackage{amsmath,amssymb,xcolor,fancyhdr,hyperref,graphicx}
+\usepackage[T1]{fontenc}\usepackage{lmodern}
+\definecolor{sea}{HTML}{006787}\definecolor{brick}{HTML}{AA4035}\definecolor{ink}{HTML}{102B3A}\definecolor{mist}{HTML}{EAF5FA}
+\hypersetup{pdftitle={Transformers},colorlinks=true,linkcolor=sea}
+\pagestyle{fancy}\fancyhf{}\lhead{\sffamily\bfseries\color{sea}OPEN OPTIMIZATION}\rhead{\sffamily\small LECTURE NOTES \quad / \quad \thepage}
+\lfoot{\sffamily\small\color{sea}Transformers 03 \quad / \quad Worked examples}\rfoot{\sffamily\small\color{brick}Open Optimization}
+\setlength{\parindent}{0pt}\linespread{1.11}
+\begin{document}\color{ink}
+\setlength{\parskip}{8pt}
+\newcommand{\partpage}[2]{\clearpage{\sffamily\bfseries\color{brick}#1}\par{\LARGE\bfseries #2}\par}
+\newcommand{\key}[1]{\par{\large\bfseries\color{sea}#1}\par}
+\newcommand{\try}[1]{\par\textbf{\color{brick}Exercise.} #1}
+\newcommand{\ans}{\par\textbf{\color{sea}Solution.} }
+\newcommand{\sm}{\operatorname{softmax}}
+\newcommand{\R}{\mathbb R}
+\partpage{SCENES 01--02}{How words get their positions}
+Compare \emph{Dogs chase cats.} with \emph{Cats chase dogs.} We treat the nouns as case-insensitive tokens and the period as a separate, fourth token. Suppose the first layer uses only token identity, with no position signal, positional bias or other context. The last query is the same in both sentences. Its causal mask allows every position.
+
+\key{A numerical counterexample to order sensitivity}
+Use weights $(.50,.25,.20,.05)$ and scalar values $(2,0,-1,0)$ for dogs, chase, cats and the period, respectively. The message is $.50(2)+.20(-1)=.8$. When we swap the nouns, the key and value for dogs travel together. The new sum is $.20(-1)+.50(2)=.8$. The changed meaning has left this output unchanged.
+
+\key{A proof for any number of heads}
+Treat $q$ as a column vector and keys and values as rows of $K,V$. Let $P$ be a permutation matrix fixing the period. Permuting input rows also permutes the projected rows, since the same linear maps are applied everywhere. Write $s=Kq/\sqrt{d_k}$ and $w=\sm(s)$. Exponentiation commutes with a permutation and the sum in the denominator is unchanged. Therefore
+\[
+ \sm(Ps)=Pw,\qquad (PV)^\top(Pw)=V^\top P^\top P w=V^\top w.
+\]
+The proof applies separately in every head. Concatenation and output projection preserve equality. A residual path at the period also begins with identical inputs.
+
+\key{Where the proof stops}
+In a causal model, the first position sees one token, the second sees two, and so on. The set visible from an earlier position may change under the swap. Later layers can read these different earlier representations. One should not generalize this first-layer result to every depth.
+
+\try{Use scalar values $(2,0,-1)$ and uniform causal weights. Compare the mean of the three first-layer prefix averages to the same quantity in reverse order.}
+\ans The first list of averages is $(2,1,1/3)$ with mean $10/9$. The reverse gives $(-1,-1/2,1/3)$ with mean $-7/18$. Their last entries agree, but a second averaging layer at that position distinguishes them.
+
+\partpage{SCENES 03--06}{RoPE as a change of coordinates}
+Index positions from zero. A query at $m$ and a key at $n$ rotate by $m\theta$ and $n\theta$ respectively. For a pair of coordinates define
+\[
+ R(t)=\begin{bmatrix}\cos t&-\sin t\\\sin t&\cos t\end{bmatrix},\qquad
+ \widetilde q_m=R(m\theta)q,\quad \widetilde k_n=R(n\theta)k.
+\]
+This rotation preserves length because $R(t)^\top R(t)=I$. Multiplying two rotation matrices and applying the angle addition identities gives $R(a)R(b)=R(a+b)$. Hence
+\begin{align*}
+ \widetilde q_m^\top\widetilde k_n
+ &=q^\top R(m\theta)^\top R(n\theta)k\\
+ &=q^\top R(-m\theta) R(n\theta)k\\
+ &=q^\top R((n-m)\theta)k.
+\end{align*}
+The transpose explains the sign. With $q=k$ the cosine is even and a sign mistake may go unnoticed. Use unequal test vectors to catch it.
+
+\key{A first calculation}
+Use $q=k=(1,0)^\top$ and $\theta=\pi/6$. The period is at $m=3$. For dogs at $n=0$ the raw dot product is $\cos(-\pi/2)=0$. Moving dogs to $n=2$ gives $\cos(-\pi/6)=\sqrt3/2$. With a two-dimensional head we still divide by $\sqrt2$ and compare against all allowed keys before interpreting this as a weight.
+
+A common shift of $s$ positions cancels because $(n+s)-(m+s)=n-m$. This preserves the score for fixed original vectors. Adding a prefix can still change the vectors, the set of candidates and the normalization denominator.
+
+\try{Use $q=(1,0)^\top$, $k=(0,1)^\top$ and relative angle $-\pi/6$. What is the signed score?}
+\ans Multiplying by $R(t)$ gives $(-\sin t,\cos t)^\top$. The first component is $1/2$. Reversing the sign gives $-1/2$. Scene 06 in the lab checks both the identity and the signed example.
+
+\partpage{SCENE 07 \quad / \quad EXTENSION}{Many frequencies and the limits of a clock}
+Split an even head width $d$ into $d/2$ coordinate pairs. Each pair has its own angular frequency $\theta_j$. Assemble the rotations as a block diagonal matrix. The raw score is the sum of the pairwise contributions:
+\[
+ s_{mn}=\sum_{j=0}^{d/2-1} q_j^\top R((n-m)\theta_j)k_j .
+\]
+Here $q_j,k_j$ are two-dimensional columns. A common frequency schedule is $\theta_j=B^{-2j/d}$ radians per position, with $B=10000$ in the original example. Implementations can change the base or the schedule. Our $30^\circ$ and $5^\circ$ clocks make the arithmetic transparent.
+
+\key{What a single pair forgets}
+A $30^\circ$ step returns to the starting direction after 12 positions. A $5^\circ$ step moves only $60^\circ$ in those same 12 positions. With identical horizontal unit vectors in both pairs, the unscaled score is 2 at zero displacement and $1+\cos60^\circ=1.5$ at displacement 12. At 72 steps both return. Multiple frequencies can resolve some ambiguities without guaranteeing a unique score for every distance.
+
+\key{The content still matters}
+For $q=(a,b)^\top$, $k=(c,d')^\top$ and relative angle $t$, expand the product:
+\[
+ q^\top R(t)k=(ac+bd')\cos t+(bc-ad')\sin t.
+\]
+The cosine coefficient measures alignment. The sine term changes sign if the displacement reverses. Different learned projections produce different coefficients. Nothing in this equation requires a score to decrease monotonically with distance.
+
+\try{In a decoder with cached, already rotated keys, should the next query restart at position zero on each call?}
+\ans No. If the prefix has length $L$, the next position is $L$ in zero-based indexing. Resetting just the query changes its displacement from every stored key. Either maintain consistent positions or transform all affected vectors consistently. A useful regression test compares the last row of a full pass with an incremental calculation.
+
+\key{Read further}
+Su et al., \href{https://arxiv.org/abs/2104.09864}{RoFormer}, Section 3. Compare the two-dimensional derivation with the block diagonal construction.
+\end{document}
