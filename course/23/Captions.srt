@@ -1,0 +1,499 @@
+1
+00:00:05,000 --> 00:00:11,631
+A tiny model predicts seven when the answer
+should be five. We can lower its prediction
+
+2
+00:00:11,631 --> 00:00:18,035
+by reducing either the weight or the bias.
+Which change buys us more improvement for
+
+3
+00:00:18,035 --> 00:00:23,385
+the same small adjustment? We'll answer
+that before touching automatic
+
+4
+00:00:23,385 --> 00:00:24,666
+differentiation.
+
+5
+00:00:25,766 --> 00:00:31,997
+The prediction is the input times the
+weight, plus the bias. Our input is three,
+
+6
+00:00:31,997 --> 00:00:37,998
+the weight is two, and the bias is one.
+Compare the result with the target. A
+
+7
+00:00:37,998 --> 00:00:41,921
+positive error means the prediction was too
+large.
+
+8
+00:00:43,021 --> 00:00:49,065
+Increase the weight by one hundredth. The
+prediction goes up by three hundredths.
+
+9
+00:00:49,065 --> 00:00:55,182
+Increasing the bias by the same amount
+moves the prediction by only one hundredth.
+
+10
+00:00:55,182 --> 00:01:01,152
+We've found two sensitivities of the
+output. Training needs sensitivities of the
+
+11
+00:01:01,152 --> 00:01:01,595
+loss.
+
+12
+00:01:03,995 --> 00:01:10,029
+Square the error, then divide by two. We
+chose that factor so the derivative is
+
+13
+00:01:10,029 --> 00:01:16,440
+particularly simple. The derivative with
+respect to the prediction is just the error
+
+14
+00:01:16,440 --> 00:01:20,061
+itself. At our starting point the slope is
+two.
+
+15
+00:01:21,161 --> 00:01:27,401
+Trace the path to the weight. A small
+weight change is amplified by three on the
+
+16
+00:01:27,401 --> 00:01:33,564
+way to the prediction. The prediction
+change is amplified locally by two on the
+
+17
+00:01:33,564 --> 00:01:38,879
+way to the loss. Multiply those factors.
+Our weight gradient is six.
+
+18
+00:01:39,979 --> 00:01:46,456
+The bias path has a multiplier of one, so
+its gradient is two. If an earlier layer
+
+19
+00:01:46,456 --> 00:01:53,089
+had produced the input, what signal would
+it receive? Multiply by the current weight
+
+20
+00:01:53,089 --> 00:01:57,694
+of two. That gives four. We have a complete
+backward pass.
+
+21
+00:02:00,094 --> 00:02:06,400
+Let's check the answer without calculus.
+Move the weight a hundredth to the right.
+
+22
+00:02:06,400 --> 00:02:12,706
+The error becomes two point zero three.
+Half its square is two point zero six zero
+
+23
+00:02:12,706 --> 00:02:16,580
+four five. Keep the original input and bias
+fixed.
+
+24
+00:02:17,680 --> 00:02:24,639
+Move the same distance to the left instead.
+The error is one point nine seven. Subtract
+
+25
+00:02:24,639 --> 00:02:31,202
+the two losses and divide by the total
+distance between the weights. The numerator
+
+26
+00:02:31,202 --> 00:02:35,314
+is point twelve. The denominator is point
+zero two.
+
+27
+00:02:36,414 --> 00:02:42,949
+We recover six exactly in real arithmetic
+because the loss here is quadratic. For
+
+28
+00:02:42,949 --> 00:02:49,085
+more complicated functions this is an
+approximation. A step that's too large
+
+29
+00:02:49,085 --> 00:02:55,939
+mixes in curvature. A step that's too small
+can disappear when floating point numbers
+
+30
+00:02:55,939 --> 00:02:56,975
+are rounded.
+
+31
+00:02:59,375 --> 00:03:05,338
+Create floating point tensors for the
+weight and bias with gradient tracking
+
+32
+00:03:05,338 --> 00:03:11,612
+enabled. They are leaves, the starting
+points of the recorded computation. Build
+
+33
+00:03:11,612 --> 00:03:17,885
+the prediction and loss using ordinary
+tensor operations. PyTorch records how to
+
+34
+00:03:17,885 --> 00:03:21,602
+propagate derivatives through those
+operations.
+
+35
+00:03:22,702 --> 00:03:29,161
+Call backward on the scalar loss. Then read
+the gradient attributes on the leaves. You
+
+36
+00:03:29,161 --> 00:03:35,471
+should see six and two. We didn't ask the
+framework to choose a new weight. Backward
+
+37
+00:03:35,471 --> 00:03:40,445
+calculated a direction. The optimizer will
+decide how far to move.
+
+38
+00:03:41,545 --> 00:03:47,418
+Rebuild the loss at the same parameter
+values and call backward again without
+
+39
+00:03:47,418 --> 00:03:53,668
+clearing anything. What gradients appear
+now? Twelve and four. PyTorch accumulates
+
+40
+00:03:53,668 --> 00:03:59,542
+contributions into the leaves. Accidentally
+keeping yesterday's gradient is a
+
+41
+00:03:59,542 --> 00:04:03,156
+surprisingly easy way to break a training
+loop.
+
+42
+00:04:05,556 --> 00:04:11,838
+For a different kind of accumulation, use
+the same weight three times inside one
+
+43
+00:04:11,838 --> 00:04:18,353
+calculation. Multiply it by itself, then
+add it once more. If we nudge the original
+
+44
+00:04:18,353 --> 00:04:24,635
+weight, both inputs of the multiplication
+change, along with the final addition.
+
+45
+00:04:25,735 --> 00:04:32,215
+The left input contributes the value of the
+right input. The right input contributes
+
+46
+00:04:32,215 --> 00:04:38,772
+the value of the left. The direct path adds
+one more. At two, the derivative is five.
+
+47
+00:04:38,772 --> 00:04:44,261
+Forgetting one route would give the wrong
+answer even in a single pass.
+
+48
+00:04:45,361 --> 00:04:51,378
+This is what happens to an embedding row
+when the same word occurs several times.
+
+49
+00:04:51,378 --> 00:04:57,322
+Every use can contribute a different
+gradient. Sharing the parameter means those
+
+50
+00:04:57,322 --> 00:05:03,192
+contributions meet. Clearing gradients
+between independent updates is different
+
+51
+00:05:03,192 --> 00:05:06,568
+from discarding paths inside one
+computation.
+
+52
+00:05:08,968 --> 00:05:14,715
+Replace the single number with a matrix
+product. Each row of the input is one
+
+53
+00:05:14,715 --> 00:05:20,905
+example. Each column of the weight matrix
+makes one output feature. The rest of the
+
+54
+00:05:20,905 --> 00:05:26,579
+network has already told us how much the
+final loss cares about each output.
+
+55
+00:05:27,679 --> 00:05:34,426
+Call that table of sensitivities G. It has
+the same shape as the output. Our job is to
+
+56
+00:05:34,426 --> 00:05:41,173
+return two tables. One must have the shape
+of the input. The other must have the shape
+
+57
+00:05:41,173 --> 00:05:47,144
+of the weights. Write those target shapes
+down before you multiply anything.
+
+58
+00:05:48,244 --> 00:05:54,118
+Here's a useful trick. Keep all three
+dimensions different when testing. If
+
+59
+00:05:54,118 --> 00:06:00,147
+they're all equal, many incorrect
+transposes will run without an error. A two
+
+60
+00:06:00,147 --> 00:06:05,867
+by three matrix meeting a three by five
+matrix exposes the mistake almost
+
+61
+00:06:05,867 --> 00:06:06,872
+immediately.
+
+62
+00:06:09,272 --> 00:06:16,468
+Focus on one entry of the weight matrix. It
+affects output column b in every example.
+
+63
+00:06:16,468 --> 00:06:23,497
+For example i, the local multiplier is the
+input feature in column a. Multiply that
+
+64
+00:06:23,497 --> 00:06:28,099
+feature by the upstream signal at the
+affected output.
+
+65
+00:06:29,199 --> 00:06:35,528
+Suppose two examples supply inputs three
+and one for that feature. Their upstream
+
+66
+00:06:35,528 --> 00:06:41,857
+signals are two and negative one. The
+contributions are six and negative one. Add
+
+67
+00:06:41,857 --> 00:06:46,796
+them. That one shared weight should receive
+a gradient of five.
+
+68
+00:06:47,896 --> 00:06:54,611
+Do this for every input feature and output
+column together. We get the transpose of
+
+69
+00:06:54,611 --> 00:07:01,085
+the input times G. The example index
+disappears because we summed over examples.
+
+70
+00:07:01,085 --> 00:07:07,320
+If the loss was already averaged, G
+includes that factor. Don't divide by the
+
+71
+00:07:07,320 --> 00:07:08,759
+batch size again.
+
+72
+00:07:11,159 --> 00:07:17,646
+A single input entry influences every
+output feature in its own row. This time we
+
+73
+00:07:17,646 --> 00:07:24,529
+hold the example fixed and sum over output
+columns. Each path picks up one weight from
+
+74
+00:07:24,529 --> 00:07:28,010
+the corresponding row of the weight matrix.
+
+75
+00:07:29,110 --> 00:07:36,108
+Multiply G by the transpose of the weights.
+Check the shape. We've recovered one signal
+
+76
+00:07:36,108 --> 00:07:42,470
+per input entry. That's exactly what the
+preceding layer needs. If the input is
+
+77
+00:07:42,470 --> 00:07:48,196
+fixed data with no gradient requested, this
+product may be unnecessary.
+
+78
+00:07:49,296 --> 00:07:55,492
+Now count the work. The forward product and
+both backward products use the same three
+
+79
+00:07:55,492 --> 00:08:01,616
+dimensions in different orders. Each costs
+about two times their product. That's the
+
+80
+00:08:01,616 --> 00:08:07,884
+source of the factor of six in our training
+estimate when both derivatives are needed.
+
+81
+00:08:10,284 --> 00:08:16,114
+Go back to our original prediction of
+seven. Choose a learning rate of five
+
+82
+00:08:16,114 --> 00:08:22,097
+hundredths. Subtract the rate times each
+gradient from its parameter. Use the
+
+83
+00:08:22,097 --> 00:08:28,387
+original gradients six and two. The new
+weight is one point seven and the bias is
+
+84
+00:08:28,387 --> 00:08:29,307
+point nine.
+
+85
+00:08:30,407 --> 00:08:37,184
+Evaluate again. Three times one point seven
+plus point nine gives six. The error is
+
+86
+00:08:37,184 --> 00:08:43,718
+one, and our loss has fallen from two to
+one half. Would a larger step always do
+
+87
+00:08:43,718 --> 00:08:47,268
+better? Try a learning rate of one quarter.
+
+88
+00:08:48,368 --> 00:08:54,946
+Now the weight is one half and the bias is
+one half. The output falls all the way to
+
+89
+00:08:54,946 --> 00:09:01,369
+two. We overshot the target and made the
+loss larger. A correct gradient describes
+
+90
+00:09:01,369 --> 00:09:05,857
+local change. It cannot choose a safe step
+length for us.
+
+91
+00:09:08,257 --> 00:09:14,785
+In the lab, make a random matrix G,
+multiply it entry by entry with the output,
+
+92
+00:09:14,785 --> 00:09:21,802
+and sum. This trick deliberately constructs
+a scalar whose derivative with respect to
+
+93
+00:09:21,802 --> 00:09:28,574
+each output is the corresponding entry of
+G. We know the upstream signal before we
+
+94
+00:09:28,574 --> 00:09:29,145
+start.
+
+95
+00:09:30,245 --> 00:09:36,919
+Compare both hand derived products against
+PyTorch with a numerical tolerance. Change
+
+96
+00:09:36,919 --> 00:09:43,749
+the shapes. Make one dimension equal to one
+and repeat. For a separate check, perturb a
+
+97
+00:09:43,749 --> 00:09:49,879
+single weight in double precision and
+compare the centered difference with the
+
+98
+00:09:49,879 --> 00:09:51,276
+automatic result.
+
+99
+00:09:52,376 --> 00:09:58,489
+You've now tested the calculation that
+drives learning. In the next episode we'll
+
+100
+00:09:58,489 --> 00:10:04,527
+give those gradients a real job. We'll
+train on a short sequence of tokens, save
+
+101
+00:10:04,527 --> 00:10:10,714
+everything needed to continue, and see
+whether a restarted run takes the same next
+
+102
+00:10:10,714 --> 00:10:11,161
+step.
+

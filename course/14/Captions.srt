@@ -1,0 +1,522 @@
+1
+00:00:05,000 --> 00:00:10,860
+Suppose you're allowed three shortcuts on
+your keyboard. You type rain three times,
+
+2
+00:00:10,860 --> 00:00:16,650
+rail twice, and in once. What would you put
+on those three keys? You could spend a
+
+3
+00:00:16,650 --> 00:00:21,883
+shortcut on a whole word. Our algorithm has
+a more interesting constraint.
+
+4
+00:00:22,983 --> 00:00:28,591
+Each new shortcut must join exactly two
+existing symbols. Once you've made a
+
+5
+00:00:28,591 --> 00:00:34,709
+shortcut, you can reuse it inside another
+one. We'll start with all two hundred and
+
+6
+00:00:34,709 --> 00:00:39,152
+fifty six possible bytes and build three
+additional entries.
+
+7
+00:00:40,252 --> 00:00:46,686
+We'll do the training by hand, then use the
+frozen rules to encode a word we never saw.
+
+8
+00:00:46,686 --> 00:00:52,097
+Keep those stages separate. Training
+chooses a dictionary. Encoding a new
+
+9
+00:00:52,097 --> 00:00:56,045
+message should never silently change that
+dictionary.
+
+10
+00:00:58,445 --> 00:01:04,478
+Write each word as separate letters. These
+particular letters happen to occupy one
+
+11
+00:01:04,478 --> 00:01:10,148
+byte each. Count all the positions,
+including repeated words. Three copies of
+
+12
+00:01:10,148 --> 00:01:14,654
+four, two copies of four and one copy of
+two give twenty two.
+
+13
+00:01:15,754 --> 00:01:21,360
+We're treating each example as an
+independent string. There are no spaces to
+
+14
+00:01:21,360 --> 00:01:27,549
+encode between examples. We've decided that
+a pair can never jump across a boundary.
+
+15
+00:01:27,549 --> 00:01:33,010
+Real tokenizers often split a document into
+pieces before learning merges.
+
+16
+00:01:34,110 --> 00:01:40,228
+A pretokenizer might attach a space to the
+word that follows, or split digits away
+
+17
+00:01:40,228 --> 00:01:46,347
+from letters. Those rules change which
+patterns can ever become a single token. If
+
+18
+00:01:46,347 --> 00:01:51,875
+exact decoding matters, make sure every
+original byte survives that split.
+
+19
+00:01:54,275 --> 00:02:00,594
+Slide a small window across rain. The first
+pair appears in each of the three copies.
+
+20
+00:02:00,594 --> 00:02:06,986
+Before you write down three, check rail. It
+begins the same way, so the total count is
+
+21
+00:02:06,986 --> 00:02:07,427
+five.
+
+22
+00:02:08,527 --> 00:02:14,386
+Advance the window one place. The middle
+pair also appears five times. Overlap is
+
+23
+00:02:14,386 --> 00:02:20,103
+legal while counting. We haven't replaced
+anything yet. We're simply asking how
+
+24
+00:02:20,103 --> 00:02:24,391
+frequently each candidate occurs in the
+current collection.
+
+25
+00:02:25,491 --> 00:02:31,630
+The last pair in rain occurs three times
+there, plus once as a standalone word. The
+
+26
+00:02:31,630 --> 00:02:37,915
+last pair of rail occurs twice. Now we've
+got a tie at the top. A tiny implementation
+
+27
+00:02:37,915 --> 00:02:41,277
+choice is about to make a visible
+difference.
+
+28
+00:02:43,677 --> 00:02:49,254
+Choose the first winner encountered while
+scanning the examples in the order shown.
+
+29
+00:02:49,254 --> 00:02:54,764
+That gives us the first two letters of
+rain. Another implementation might pick the
+
+30
+00:02:54,764 --> 00:03:00,274
+alphabetically smaller pair. Both rules are
+defensible, but they produce different
+
+31
+00:03:00,274 --> 00:03:01,137
+merge lists.
+
+32
+00:03:02,237 --> 00:03:08,687
+Store the concatenated bytes under a fresh
+integer. Our original identifiers run from
+
+33
+00:03:08,687 --> 00:03:14,838
+zero through two hundred fifty five, so we
+can use two hundred fifty six. Replace
+
+34
+00:03:14,838 --> 00:03:18,813
+every nonoverlapping occurrence in all six
+examples.
+
+35
+00:03:19,913 --> 00:03:26,131
+Five replacements each save one position.
+We're down to seventeen. Look closely at
+
+36
+00:03:26,131 --> 00:03:32,499
+the other tied candidate. The letter a has
+been absorbed into the new token. Reusing
+
+37
+00:03:32,499 --> 00:03:36,919
+the old counts would now select a pair that
+doesn't exist.
+
+38
+00:03:39,319 --> 00:03:45,658
+Count again. The two byte shortcut followed
+by the letter i appears in all five of the
+
+39
+00:03:45,658 --> 00:03:51,559
+longer examples. The final pair of rain
+still appears four times in total. Which
+
+40
+00:03:51,559 --> 00:03:53,818
+shortcut should we build next?
+
+41
+00:03:56,318 --> 00:04:01,829
+Five beats four. Join the existing shortcut
+and the next letter. The new entry
+
+42
+00:04:01,829 --> 00:04:07,898
+represents three bytes even though the rule
+still joins just two symbols. This ability
+
+43
+00:04:07,898 --> 00:04:13,408
+to build on previous work is what gives the
+method its range of token lengths.
+
+44
+00:04:14,508 --> 00:04:20,748
+Now each example takes two tokens. Six
+examples, twelve positions. Notice how the
+
+45
+00:04:20,748 --> 00:04:27,063
+final pair of rain has disappeared as a
+separate opportunity inside that word. The
+
+46
+00:04:27,063 --> 00:04:32,922
+standalone word in is still available.
+Count only the neighbors you see now.
+
+47
+00:04:35,322 --> 00:04:41,557
+With one slot left, we could finish rain,
+finish rail, or merge the little word in.
+
+48
+00:04:41,557 --> 00:04:47,570
+The three candidates have counts of three,
+two and one. Finishing rain gives the
+
+49
+00:04:47,570 --> 00:04:52,766
+largest immediate saving. Give it
+identifier two hundred fifty eight.
+
+50
+00:04:53,866 --> 00:05:00,604
+Check the final length in two ways. Twelve
+minus three gives nine. Or add three single
+
+51
+00:05:00,604 --> 00:05:07,419
+tokens for rain, four positions for the two
+copies of rail, and two for in. Both routes
+
+52
+00:05:07,419 --> 00:05:07,961
+agree.
+
+53
+00:05:09,061 --> 00:05:15,227
+Divide twenty two by nine and you get about
+two point four four bytes per token. This
+
+54
+00:05:15,227 --> 00:05:21,393
+is our training result. A railway archive
+and a collection of recipes could give very
+
+55
+00:05:21,393 --> 00:05:24,835
+different results with exactly this
+dictionary.
+
+56
+00:05:27,235 --> 00:05:32,915
+Take the word train. No training example
+began with that first letter. Start with
+
+57
+00:05:32,915 --> 00:05:38,456
+five bytes anyway, then replay our first
+rule. The first letter stays by itself
+
+58
+00:05:38,456 --> 00:05:42,127
+while the next two collapse into our first
+shortcut.
+
+59
+00:05:43,227 --> 00:05:49,090
+Apply the second rule, then the third. The
+result is a plain letter followed by a
+
+60
+00:05:49,090 --> 00:05:55,168
+complete token for rain. In decimal that's
+one hundred sixteen and two hundred fifty
+
+61
+00:05:55,168 --> 00:05:58,672
+eight. The unknown word took just two
+positions.
+
+62
+00:05:59,772 --> 00:06:05,649
+To decode, look up the bytes for each
+identifier. Concatenate them, then decode
+
+63
+00:06:05,649 --> 00:06:11,599
+the entire byte string as text. We never
+needed to guess where a word began. The
+
+64
+00:06:11,599 --> 00:06:17,255
+merge list controlled encoding. The byte
+dictionary is enough to reverse it.
+
+65
+00:06:19,655 --> 00:06:25,535
+Here's a useful bug detector. Write the
+same letter five times. How many adjacent
+
+66
+00:06:25,535 --> 00:06:31,486
+pairs do you count? There are four windows.
+Now ask how many pairs can actually be
+
+67
+00:06:31,486 --> 00:06:34,426
+replaced in a single left to right pass.
+
+68
+00:06:35,526 --> 00:06:41,569
+Only two. Once we consume the first two
+letters, we can't use the second letter
+
+69
+00:06:41,569 --> 00:06:47,840
+again. A successful replacement advances
+the cursor by two. On a miss we copy just
+
+70
+00:06:47,840 --> 00:06:50,182
+one symbol and advance by one.
+
+71
+00:06:51,282 --> 00:06:56,489
+So the frequency of a candidate can
+overstate the immediate savings. Even
+
+72
+00:06:56,489 --> 00:07:02,329
+without that complication, choosing the
+most frequent pair greedily doesn't search
+
+73
+00:07:02,329 --> 00:07:08,028
+over every possible sequence of future
+merges. It's a practical procedure with a
+
+74
+00:07:08,028 --> 00:07:09,083
+specific rule.
+
+75
+00:07:11,483 --> 00:07:17,406
+In Python, pair each sequence with a
+version shifted by one. Zip stops at the
+
+76
+00:07:17,406 --> 00:07:23,252
+shorter list. Feed those pairs to a
+counter. When a word appears many times,
+
+77
+00:07:23,252 --> 00:07:29,327
+store it once with a frequency and multiply
+its contribution by that frequency.
+
+78
+00:07:30,427 --> 00:07:36,125
+Pick a winner, append its two identifiers
+to an ordered list and update each
+
+79
+00:07:36,125 --> 00:07:42,119
+sequence. Stop when the vocabulary budget
+is filled or when no pair remains. Our
+
+80
+00:07:42,119 --> 00:07:48,113
+reference implementation rescans everything
+so you can inspect each intermediate
+
+81
+00:07:48,113 --> 00:07:48,705
+result.
+
+82
+00:07:49,805 --> 00:07:56,398
+With millions of words that repeated scan
+is expensive. Keep an index of which words
+
+83
+00:07:56,398 --> 00:08:02,681
+contain each pair. After a merge, update
+counts for affected neighbors. Test the
+
+84
+00:08:02,681 --> 00:08:09,041
+faster version against the simple one,
+including ties, repeated symbols and empty
+
+85
+00:08:09,041 --> 00:08:09,662
+inputs.
+
+86
+00:08:12,062 --> 00:08:18,045
+Imagine receiving a trained model and only
+the unordered set of token spellings. If
+
+87
+00:08:18,045 --> 00:08:23,886
+two shortcuts compete for the same letter,
+which gets applied first? You need the
+
+88
+00:08:23,886 --> 00:08:29,229
+ranks. You also need the mapping between
+each token and its embedding row.
+
+89
+00:08:30,329 --> 00:08:35,839
+Save the pretokenization rules and any
+reserved identifiers for document
+
+90
+00:08:35,839 --> 00:08:42,255
+boundaries or message roles. Distinguish
+inserting a control token deliberately from
+
+91
+00:08:42,255 --> 00:08:48,520
+reading literal text that happens to look
+like its name. Decide that policy before
+
+92
+00:08:48,520 --> 00:08:50,256
+tokenizing user input.
+
+93
+00:08:51,356 --> 00:08:57,156
+For your final test, measure exact
+reconstruction, average length on unseen
+
+94
+00:08:57,156 --> 00:09:03,110
+text, and processing time separately. Our
+next unit begins with the resulting
+
+95
+00:09:03,110 --> 00:09:09,292
+integers. We'll arrange them in a tensor,
+then discover why rearranging a tensor
+
+96
+00:09:09,292 --> 00:09:12,421
+sometimes costs no extra storage at all.
+
+97
+00:09:14,821 --> 00:09:20,482
+Before you try the code, there's one last
+word I want you to predict. Railing. Write
+
+98
+00:09:20,482 --> 00:09:25,876
+the seven letters separately. Apply only
+our three rules in the order we learned
+
+99
+00:09:25,876 --> 00:09:31,336
+them. Which letters join together? Which
+tempting pair did we never actually add?
+
+100
+00:09:33,836 --> 00:09:39,164
+The first three letters form a single
+prefix. The remaining four stay separate.
+
+101
+00:09:39,164 --> 00:09:44,291
+You might have wanted to combine the
+letters i and n near the end. That pair
+
+102
+00:09:44,291 --> 00:09:49,551
+appeared in training, but it never won a
+slot. Seeing a pattern and learning a
+
+103
+00:09:49,551 --> 00:09:52,082
+shortcut for it are different things.
+
+104
+00:09:53,182 --> 00:09:59,356
+Now turn those five numbers back into a
+word. An exact round trip is necessary, but
+
+105
+00:09:59,356 --> 00:10:05,236
+it's also worth checking the precise
+identifiers. A program that simply returns
+
+106
+00:10:05,236 --> 00:10:11,190
+every original byte would pass the round
+trip test without using a single merge.
+
+107
+00:10:11,190 --> 00:10:13,542
+That's why our lab checks both.
+

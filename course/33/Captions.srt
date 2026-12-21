@@ -1,0 +1,609 @@
+1
+00:00:05,000 --> 00:00:10,467
+Dogs chase cats. Cats chase dogs. If you're
+the cat, the order of those words matters
+
+2
+00:00:10,467 --> 00:00:11,293
+quite a bit.
+
+3
+00:00:12,393 --> 00:00:17,116
+Let's put a period at the end of each
+sentence, and ask what the period can read
+
+4
+00:00:17,116 --> 00:00:19,156
+in the very first attention layer.
+
+5
+00:00:20,256 --> 00:00:25,023
+It can see every word before it. But
+suppose we give the layer only word
+
+6
+00:00:25,023 --> 00:00:27,765
+identities, with no position information.
+
+7
+00:00:28,865 --> 00:00:34,200
+Here's the surprise. Even with lots of
+heads, the period gets exactly the same
+
+8
+00:00:34,200 --> 00:00:37,036
+message in both sentences. Let's see why.
+
+9
+00:00:39,436 --> 00:00:44,869
+Picture four cards, including the period.
+Our final query gives dogs half the weight,
+
+10
+00:00:44,869 --> 00:00:49,228
+chase a quarter, cats a fifth, and the
+period the last five percent.
+
+11
+00:00:50,328 --> 00:00:56,381
+For easy arithmetic, use a value of two for
+dogs, minus one for cats, and zero for the
+
+12
+00:00:56,381 --> 00:00:59,373
+others. The answer is one minus point two.
+
+13
+00:01:00,473 --> 00:01:05,890
+Now swap the nouns. The keys move with the
+words, so the weights move too. And each
+
+14
+00:01:05,890 --> 00:01:08,793
+weight still multiplies the very same
+value.
+
+15
+00:01:09,893 --> 00:01:14,890
+We're just adding the same terms in a
+different order. That argument is for this
+
+16
+00:01:14,890 --> 00:01:20,135
+last row in layer one. Earlier rows have
+different causal prefixes. Later layers can
+
+17
+00:01:20,135 --> 00:01:21,430
+use that difference.
+
+18
+00:01:23,830 --> 00:01:28,862
+One way to break the tie is called rotary
+position embedding, or rope. Instead of
+
+19
+00:01:28,862 --> 00:01:33,403
+writing a position number on each value,
+we'll turn the queries and keys.
+
+20
+00:01:34,503 --> 00:01:39,832
+Draw a key as an arrow pointing right. Pick
+a turn of thirty degrees per step. That's a
+
+21
+00:01:39,832 --> 00:01:42,739
+teaching example, so we can do the math by
+eye.
+
+22
+00:01:43,839 --> 00:01:49,480
+At position zero, leave the arrow alone. At
+position one, turn it thirty degrees. At
+
+23
+00:01:49,480 --> 00:01:51,405
+position two, turn it sixty.
+
+24
+00:01:52,504 --> 00:01:57,198
+Apply the same rule to the query at the
+period. It's at position three, so an arrow
+
+25
+00:01:57,198 --> 00:02:00,327
+that started out pointing right now points
+straight up.
+
+26
+00:02:02,727 --> 00:02:07,802
+Let's give dogs that right pointing key,
+and the period that right pointing query.
+
+27
+00:02:07,802 --> 00:02:11,593
+We'll look at the raw dot product, before
+scaling or softmax.
+
+28
+00:02:12,693 --> 00:02:17,565
+With dogs first, its arrow stays
+horizontal. The query points up. Those two
+
+29
+00:02:17,565 --> 00:02:21,540
+unit arrows make a right angle, so their
+dot product is zero.
+
+30
+00:02:22,640 --> 00:02:27,924
+Now put dogs at position two. The key turns
+sixty degrees. It's only thirty degrees
+
+31
+00:02:27,924 --> 00:02:29,245
+away from the query.
+
+32
+00:02:30,345 --> 00:02:35,114
+The dot product jumps to the cosine of
+thirty degrees. That's about point eight
+
+33
+00:02:35,114 --> 00:02:40,001
+seven. Moving the word has changed its
+score, even though its original key stayed
+
+34
+00:02:40,001 --> 00:02:40,597
+the same.
+
+35
+00:02:42,997 --> 00:02:48,858
+Now for my favorite part. Slide both arrows
+forward one position. The key turns from
+
+36
+00:02:48,858 --> 00:02:54,236
+sixty degrees to ninety. The query turns
+from ninety to a hundred and twenty.
+
+37
+00:02:55,336 --> 00:03:00,095
+They still have thirty degrees between
+them. So that dot product stays right where
+
+38
+00:03:00,095 --> 00:03:00,554
+it was.
+
+39
+00:03:01,654 --> 00:03:07,182
+Try moving both again. Same result. What
+matters here is how far apart the positions
+
+40
+00:03:07,182 --> 00:03:10,628
+are, along with the original directions and
+lengths.
+
+41
+00:03:11,728 --> 00:03:16,634
+That doesn't promise the whole model
+ignores a new prefix. Adding words could
+
+42
+00:03:16,634 --> 00:03:21,665
+change the softmax denominator. We're
+holding the original query and key fixed.
+
+43
+00:03:24,065 --> 00:03:29,758
+Let's write that in matrix form. Call the
+query position m, and the key position n.
+
+44
+00:03:29,758 --> 00:03:32,808
+Each step turns an arrow by the angle
+theta.
+
+45
+00:03:33,908 --> 00:03:39,272
+Take the dot product of the two rotated
+vectors. Transposing the first product puts
+
+46
+00:03:39,272 --> 00:03:43,486
+the query on the left, followed by the
+transpose of its rotation.
+
+47
+00:03:44,586 --> 00:03:50,023
+For a rotation, the transpose turns
+backwards. So we undo m steps, and take n
+
+48
+00:03:50,023 --> 00:03:51,068
+steps forward.
+
+49
+00:03:52,168 --> 00:03:57,627
+That's n minus m steps. Shift both
+positions by a thousand, and the thousand
+
+50
+00:03:57,627 --> 00:04:01,811
+cancels. This is where relative position
+enters the score.
+
+51
+00:04:04,211 --> 00:04:09,050
+A real head has room for many pairs of
+coordinates. Each pair can turn at a
+
+52
+00:04:09,050 --> 00:04:12,424
+different rate. Imagine a fast hand and a
+slow hand.
+
+53
+00:04:13,524 --> 00:04:18,403
+With our thirty degree step, twelve steps
+bring the fast hand all the way around.
+
+54
+00:04:18,403 --> 00:04:21,854
+That pair alone can't distinguish twelve
+steps from zero.
+
+55
+00:04:22,954 --> 00:04:27,999
+A second pair turning five degrees per step
+has only moved sixty degrees by then.
+
+56
+00:04:27,999 --> 00:04:32,490
+Adding the contributions gives the head
+more information about distance.
+
+57
+00:04:33,590 --> 00:04:38,752
+These clocks give us a rule for relative
+position. What alternatives could we have
+
+58
+00:04:38,752 --> 00:04:41,676
+chosen, and how do we test our
+implementation?
+
+59
+00:04:44,076 --> 00:04:49,568
+Before we turn those clocks into code,
+let's consider a simpler alternative. Keep
+
+60
+00:04:49,568 --> 00:04:55,127
+a table with one trainable row for each
+position. Add the row for position zero to
+
+61
+00:04:55,127 --> 00:04:59,413
+the first word. Add the row for position
+two to the third word.
+
+62
+00:05:00,513 --> 00:05:05,060
+Now the word dogs enters the first
+projection with different features
+
+63
+00:05:05,060 --> 00:05:10,450
+depending on where it appears. The table
+can learn a useful pattern from data. But
+
+64
+00:05:10,450 --> 00:05:15,127
+what happens when we ask for an entry
+beyond the last row we allocated?
+
+65
+00:05:17,627 --> 00:05:23,426
+With two thousand forty eight rows indexed
+from zero, that next position has no entry.
+
+66
+00:05:23,426 --> 00:05:29,026
+We can extend or interpolate the table, but
+those are additional choices. Even rows
+
+67
+00:05:29,026 --> 00:05:34,826
+near the end may be poorly trained if most
+examples were short. Check the distribution
+
+68
+00:05:34,826 --> 00:05:36,226
+of training lengths.
+
+69
+00:05:38,626 --> 00:05:44,037
+The original transformer offered another
+option. Generate sine and cosine features
+
+70
+00:05:44,037 --> 00:05:49,253
+at several frequencies, then add those
+features to the token vector. There's no
+
+71
+00:05:49,253 --> 00:05:54,599
+learned entry to look up, and you can
+evaluate the functions at positions outside
+
+72
+00:05:54,599 --> 00:05:55,903
+the training range.
+
+73
+00:05:57,002 --> 00:06:02,631
+To see why pairs are convenient, think
+about moving forward by a fixed offset. The
+
+74
+00:06:02,631 --> 00:06:08,396
+angle addition identities express the new
+sine and cosine as a linear combination of
+
+75
+00:06:08,396 --> 00:06:14,092
+the old pair. The coefficients depend on
+the offset and frequency, not the starting
+
+76
+00:06:14,092 --> 00:06:14,771
+position.
+
+77
+00:06:15,871 --> 00:06:21,029
+Both methods use angles, but where they
+enter matters. Adding features before
+
+78
+00:06:21,029 --> 00:06:26,320
+projection permits interactions between
+content and position. Rotary embeddings
+
+79
+00:06:26,320 --> 00:06:31,346
+transform the projected query and key
+directly. That's why we could prove a
+
+80
+00:06:31,346 --> 00:06:36,372
+relative angle identity for their dot
+product without assuming a particular
+
+81
+00:06:36,372 --> 00:06:37,695
+learned projection.
+
+82
+00:06:40,095 --> 00:06:46,037
+Our first example used two arrows pointing
+the same way. That's a dangerous choice for
+
+83
+00:06:46,037 --> 00:06:51,706
+testing an implementation. The cosine of a
+negative angle equals the cosine of the
+
+84
+00:06:51,706 --> 00:06:56,692
+positive angle. A reversed rotation could
+pass every one of those tests.
+
+85
+00:06:57,792 --> 00:07:03,306
+Turn the original key upwards. Keep the
+query pointing right. With a relative
+
+86
+00:07:03,306 --> 00:07:08,679
+rotation of negative thirty degrees, the
+key now points sixty degrees above
+
+87
+00:07:08,679 --> 00:07:14,193
+horizontal. Its horizontal component is
+positive one half. Try reversing that
+
+88
+00:07:14,193 --> 00:07:15,324
+relative angle.
+
+89
+00:07:16,424 --> 00:07:22,203
+Now the horizontal component is negative
+one half. Expanding the two by two product
+
+90
+00:07:22,203 --> 00:07:27,707
+explains why. The coefficient of the sine
+term can be nonzero when the original
+
+91
+00:07:27,707 --> 00:07:33,486
+arrows point in different directions. This
+single asymmetric test can reveal a sign
+
+92
+00:07:33,486 --> 00:07:36,306
+error the whole previous example missed.
+
+93
+00:07:38,706 --> 00:07:43,981
+Let's implement a common rotary schedule.
+Take an eight feature head and pair
+
+94
+00:07:43,981 --> 00:07:49,932
+neighboring entries. A base of ten thousand
+gives four frequencies. Start at one radian
+
+95
+00:07:49,932 --> 00:07:54,800
+per step and divide by ten each time in
+this eight dimensional example.
+
+96
+00:07:55,900 --> 00:08:01,675
+Multiply the position column by that row of
+frequencies. Each entry in the resulting
+
+97
+00:08:01,675 --> 00:08:07,109
+table is an angle. Compute its sine and
+cosine once and reuse them across heads
+
+98
+00:08:07,109 --> 00:08:12,340
+with the same schedule. Keep radians and
+degrees straight. Our thirty degree
+
+99
+00:08:12,340 --> 00:08:15,058
+classroom example used different units.
+
+100
+00:08:16,158 --> 00:08:21,180
+Slice out the even and odd coordinates,
+compute both new components from the
+
+101
+00:08:21,180 --> 00:08:26,725
+original pair, then interleave them again.
+Some implementations pair opposite halves
+
+102
+00:08:26,725 --> 00:08:31,747
+instead. Both layouts can work with
+consistent projections. Switching layout
+
+103
+00:08:31,747 --> 00:08:36,379
+under an existing checkpoint without
+adjusting the weights changes the
+
+104
+00:08:36,379 --> 00:08:37,226
+calculation.
+
+105
+00:08:39,626 --> 00:08:45,257
+Suppose we processed three tokens together
+and stored their rotated keys. Now we
+
+106
+00:08:45,257 --> 00:08:50,680
+generate one more token. The new input
+tensor has length one. If the position
+
+107
+00:08:50,680 --> 00:08:55,754
+generator always starts at zero, which
+angle does the new query receive?
+
+108
+00:08:58,254 --> 00:09:03,029
+It receives the angle for the first
+position, even though it belongs at
+
+109
+00:09:03,029 --> 00:09:08,665
+position three. The cache contains keys in
+the old coordinate system. Resetting just
+
+110
+00:09:08,665 --> 00:09:14,169
+the new query and key changes the score
+against every earlier position in general.
+
+111
+00:09:15,269 --> 00:09:21,190
+Run the same four tokens in two ways. First
+compute the whole score matrix at once.
+
+112
+00:09:21,190 --> 00:09:26,547
+Then rotate each arriving key with its
+correct absolute index and reuse it.
+
+113
+00:09:26,547 --> 00:09:31,693
+Compare the last row before softmax.
+Looking there isolates the position
+
+114
+00:09:31,693 --> 00:09:35,429
+calculation from value mixing and output
+projection.
+
+115
+00:09:37,829 --> 00:09:43,021
+The rotation code in the lab has three
+checks. Squared length before and after
+
+116
+00:09:43,021 --> 00:09:47,883
+must agree within rounding. The
+perpendicular arrows must give the signed
+
+117
+00:09:47,883 --> 00:09:53,535
+answer we derived. And the last cached row
+must match the calculation on the complete
+
+118
+00:09:53,535 --> 00:09:54,192
+sequence.
+
+119
+00:09:55,292 --> 00:10:01,059
+Those are correctness tests. To evaluate a
+model at long context, create a separate
+
+120
+00:10:01,059 --> 00:10:06,688
+retrieval task. Put a made up train number
+near the beginning, middle or end of a
+
+121
+00:10:06,688 --> 00:10:12,317
+document. Add similar looking distractors.
+Ask for the number and compare success
+
+122
+00:10:12,317 --> 00:10:13,553
+across distances.
+
+123
+00:10:14,653 --> 00:10:20,272
+Being able to evaluate a sine at a million
+positions tells us nothing by itself about
+
+124
+00:10:20,272 --> 00:10:25,761
+retrieval accuracy at that distance. Record
+the training length and test each range
+
+125
+00:10:25,761 --> 00:10:30,922
+separately. We've now built an order
+sensitive message. Next we'll follow that
+
+126
+00:10:30,922 --> 00:10:34,450
+message through both branches of a
+transformer block.
+

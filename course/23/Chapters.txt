@@ -1,0 +1,10 @@
+00:00 01 · One mistake, two causes
+01:03 02 · Choose the loss
+02:00 03 · Test a derivative numerically
+02:59 04 · Let PyTorch do the bookkeeping
+04:05 05 · When paths meet
+05:08 06 · A layer with many outputs
+06:09 07 · Follow one weight
+07:11 08 · Return the input signal
+08:10 09 · Take one step
+09:08 10 · A reproducible gradient check

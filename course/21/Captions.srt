@@ -1,0 +1,495 @@
+1
+00:00:05,000 --> 00:00:11,473
+Here are six numbers arranged in two rows.
+Imagine rotating the table so the columns
+
+2
+00:00:11,473 --> 00:00:17,717
+become rows. How many numbers does the
+computer have to copy? Take a guess. We'll
+
+3
+00:00:17,717 --> 00:00:22,666
+test the answer by changing a single number
+in the second table.
+
+4
+00:00:23,766 --> 00:00:29,446
+The first column becomes the first row. The
+second becomes the second. You might
+
+5
+00:00:29,446 --> 00:00:34,705
+picture the computer picking up all six
+numbers and putting them back in a
+
+6
+00:00:34,705 --> 00:00:40,455
+different order. PyTorch has a much cheaper
+option for this particular operation.
+
+7
+00:00:41,555 --> 00:00:48,390
+It can leave the numbers exactly where they
+are and change the instructions for finding
+
+8
+00:00:48,390 --> 00:00:54,682
+each one. By the end we'll use those
+instructions to explain a surprising memory
+
+9
+00:00:54,682 --> 00:01:00,041
+cost inside multi head attention. Start
+with six integers in a line.
+
+10
+00:01:02,441 --> 00:01:08,981
+Call torch dot a range with the stopping
+value six. The result starts at zero and
+
+11
+00:01:08,981 --> 00:01:15,681
+stops just before six. Reshape that vector
+into two rows and three columns. You can
+
+12
+00:01:15,681 --> 00:01:21,582
+replace the second dimension with minus one
+and let the library infer it.
+
+13
+00:01:22,682 --> 00:01:29,339
+Why can we infer three? A reshape must
+preserve the number of entries. Six divided
+
+14
+00:01:29,339 --> 00:01:35,754
+by two gives three. Ask for four rows
+instead, and no integer number of columns
+
+15
+00:01:35,754 --> 00:01:41,608
+works. Reshaping won't invent missing
+elements or discard the extra two.
+
+16
+00:01:42,708 --> 00:01:49,138
+Check three properties whenever a tensor
+surprises you. Shape describes its axes,
+
+17
+00:01:49,138 --> 00:01:55,645
+data type describes how each number is
+represented, and device tells you where the
+
+18
+00:01:55,645 --> 00:02:02,309
+computation takes place. Two tensors with
+identical printed values can differ on all
+
+19
+00:02:02,309 --> 00:02:02,858
+three.
+
+20
+00:02:05,258 --> 00:02:11,519
+Put a finger on zero. To get to the next
+row in the same column, move three places
+
+21
+00:02:11,519 --> 00:02:17,628
+forward in the underlying vector. To move
+one column right, move just one place.
+
+22
+00:02:17,628 --> 00:02:22,984
+Those distances are called strides. Here
+they're measured in elements.
+
+23
+00:02:24,084 --> 00:02:30,639
+The offset tells us where the view starts.
+Add the row index times its stride, then
+
+24
+00:02:30,639 --> 00:02:37,273
+the column index times its stride. For the
+entry at row one, column two, we start at
+
+25
+00:02:37,273 --> 00:02:41,253
+zero and move three plus two. That's
+element five.
+
+26
+00:02:42,353 --> 00:02:48,671
+Try doing that calculation before you run
+the cell. Python counts rows and columns
+
+27
+00:02:48,671 --> 00:02:54,761
+from zero. If your result is off by one,
+check whether you counted the starting
+
+28
+00:02:54,761 --> 00:03:00,014
+position as a step. Keep the six numbers in
+the same physical order.
+
+29
+00:03:02,414 --> 00:03:09,047
+Now transpose. The new first axis used to
+be the second axis, so moving one row in
+
+30
+00:03:09,047 --> 00:03:15,680
+the new table costs one step. Moving one
+column costs three. We simply swapped the
+
+31
+00:03:15,680 --> 00:03:20,395
+sizes and the strides. Nothing in the
+storage had to move.
+
+32
+00:03:21,495 --> 00:03:28,338
+Find row two, column one in the new view.
+Two times one plus one times three still
+
+33
+00:03:28,338 --> 00:03:34,851
+gives five. Same element, different
+coordinates. Set this entry to ninety nine
+
+34
+00:03:34,851 --> 00:03:40,458
+and inspect the original table. Its bottom
+right entry changes too.
+
+35
+00:03:41,558 --> 00:03:47,797
+That's a strong clue that these views share
+storage. The lab also compares the base
+
+36
+00:03:47,797 --> 00:03:54,037
+storage pointers while both tensors are
+alive. If you want edits to be independent,
+
+37
+00:03:54,037 --> 00:03:59,683
+clone the tensor. We'll reset our numbers
+before trying the next operation.
+
+38
+00:04:02,083 --> 00:04:08,821
+Drop the first column using a basic slice.
+The view begins one element later, at the
+
+39
+00:04:08,821 --> 00:04:15,162
+number one. Its first row is one and two.
+The second row is four and five. What
+
+40
+00:04:15,162 --> 00:04:20,235
+happened to three? It still sits between
+those rows in storage.
+
+41
+00:04:21,335 --> 00:04:27,984
+The row stride is still three even though
+the new table has only two columns. A four
+
+42
+00:04:27,984 --> 00:04:34,397
+element slice can keep all six original
+elements alive. Think about a tiny window
+
+43
+00:04:34,397 --> 00:04:40,811
+cut out of a very large training batch.
+Keeping that window can retain the entire
+
+44
+00:04:40,811 --> 00:04:41,749
+allocation.
+
+45
+00:04:42,849 --> 00:04:49,020
+Basic slicing commonly gives you a view.
+Selecting several rows with a list of
+
+46
+00:04:49,020 --> 00:04:55,426
+indices uses advanced indexing and produces
+a copy here. Try both in the lab. The
+
+47
+00:04:55,426 --> 00:05:01,753
+printed entries can match even though
+editing the result has a different effect.
+
+48
+00:05:04,153 --> 00:05:11,061
+Read the transposed table across each row.
+The first jump is from zero to three. Next
+
+49
+00:05:11,061 --> 00:05:17,648
+we go from three back to one. Then from one
+to four. Can a single constant stride
+
+50
+00:05:17,648 --> 00:05:21,343
+describe all of those jumps in a flat
+vector?
+
+51
+00:05:23,843 --> 00:05:30,277
+No. A flat view has only one stride. That's
+why calling view with a single inferred
+
+52
+00:05:30,277 --> 00:05:36,863
+dimension fails on this transpose. Calling
+reshape instead can succeed because it has
+
+53
+00:05:36,863 --> 00:05:42,071
+permission to allocate a copy when a
+compatible view doesn't exist.
+
+54
+00:05:43,171 --> 00:05:48,934
+To make that choice explicit, call
+contiguous first, then flatten with view.
+
+55
+00:05:48,934 --> 00:05:55,071
+If the input already has the requested
+layout, contiguous can return it directly.
+
+56
+00:05:55,071 --> 00:06:01,208
+For this transpose it makes a new packed
+array. Copies like this become important
+
+57
+00:06:01,208 --> 00:06:04,726
+when your arrays contain millions of
+elements.
+
+58
+00:06:07,126 --> 00:06:12,867
+Now give each of three tokens four
+features, and put two sentences in a batch.
+
+59
+00:06:12,867 --> 00:06:18,970
+We want to add the same four offsets to
+every token. Do we need six separate copies
+
+60
+00:06:18,970 --> 00:06:21,586
+of the vector before we can add it?
+
+61
+00:06:24,086 --> 00:06:30,647
+Broadcasting aligns shapes from the right.
+Matching dimensions work. A dimension of
+
+62
+00:06:30,647 --> 00:06:37,129
+one can expand to the other size. Missing
+leading dimensions behave like ones. Our
+
+63
+00:06:37,129 --> 00:06:42,909
+four offsets line up with the last
+dimension and can be reused at all six
+
+64
+00:06:42,909 --> 00:06:43,768
+positions.
+
+65
+00:06:44,868 --> 00:06:51,349
+The resulting sum still needs storage in an
+ordinary out of place addition. We saved
+
+66
+00:06:51,349 --> 00:06:57,220
+the repeated input. If you wanted one
+offset per time step instead, make its
+
+67
+00:06:57,220 --> 00:07:03,396
+shape three by one. That last singleton
+dimension tells the operation which axis
+
+68
+00:07:03,396 --> 00:07:04,235
+you meant.
+
+69
+00:07:06,635 --> 00:07:12,947
+In a linear layer, each output feature gets
+a weighted sum over the input features.
+
+70
+00:07:12,947 --> 00:07:18,959
+Give the axes letters. Batch and time
+survive. The input feature letter appears
+
+71
+00:07:18,959 --> 00:07:24,520
+in both inputs and disappears from the
+result, telling us to sum over it.
+
+72
+00:07:25,620 --> 00:07:32,213
+The lab writes this operation with Einstein
+summation, then compares it to ordinary
+
+73
+00:07:32,213 --> 00:07:38,569
+matrix multiplication. We also use named
+axes with einops. Writing out the words
+
+74
+00:07:38,569 --> 00:07:44,848
+batch and time makes a review easier,
+especially when two different axes happen
+
+75
+00:07:44,848 --> 00:07:46,496
+to have equal sizes.
+
+76
+00:07:47,596 --> 00:07:54,066
+To summarize each sentence, average over
+time. This works for our equal lengths.
+
+77
+00:07:54,066 --> 00:08:00,615
+With padding, mask unwanted positions and
+divide by the valid count. A convenient
+
+78
+00:08:00,615 --> 00:08:07,404
+reduction can silently change the meaning
+of your features if padded zeros enter the
+
+79
+00:08:07,404 --> 00:08:08,442
+denominator.
+
+80
+00:08:10,842 --> 00:08:17,319
+Let's apply this to attention. Start with
+two sentences, three tokens each, and eight
+
+81
+00:08:17,319 --> 00:08:23,645
+features. Split each feature vector into
+two groups of four. At this point the axes
+
+82
+00:08:23,645 --> 00:08:27,410
+are batch, time, head, and feature within a
+head.
+
+83
+00:08:28,510 --> 00:08:34,963
+Move the head axis before time so each head
+can work on its own sequence. Rearranging
+
+84
+00:08:34,963 --> 00:08:41,265
+the original packed tensor this way can use
+a view. Check that picking a head and a
+
+85
+00:08:41,265 --> 00:08:46,442
+coordinate retrieves the same number you
+expect in the original row.
+
+86
+00:08:47,542 --> 00:08:53,909
+After attention produces a fresh packed
+output in head order, undo the permutation
+
+87
+00:08:53,909 --> 00:09:00,352
+and join the features again. Those groups
+might no longer be neighbors. This is our
+
+88
+00:09:00,352 --> 00:09:06,719
+original transpose puzzle inside a real
+model. Inspect strides before assuming the
+
+89
+00:09:06,719 --> 00:09:07,793
+join is free.
+
+90
+00:09:10,193 --> 00:09:16,354
+Predict the payload for the last example in
+single precision. Multiply all the
+
+91
+00:09:16,354 --> 00:09:22,826
+dimensions. Forty eight entries, each four
+bytes, give a hundred ninety two bytes.
+
+92
+00:09:22,826 --> 00:09:29,221
+Changing just the representation to a
+sixteen bit format cuts the logical payload
+
+93
+00:09:29,221 --> 00:09:29,923
+in half.
+
+94
+00:09:31,023 --> 00:09:37,653
+Two views of that same storage can each
+report forty eight entries without doubling
+
+95
+00:09:37,653 --> 00:09:44,284
+allocated memory. Conversely, a tiny slice
+can pin a large allocation. And moving a
+
+96
+00:09:44,284 --> 00:09:50,441
+tensor to another device can create a
+separate copy even when the shape stays
+
+97
+00:09:50,441 --> 00:09:51,310
+unchanged.
+
+98
+00:09:52,410 --> 00:09:58,370
+Use the number of entries for a first
+estimate. Check shared storage when adding
+
+99
+00:09:58,370 --> 00:10:04,256
+estimates together. Then measure peak
+allocation during the actual computation.
+
+100
+00:10:04,256 --> 00:10:10,437
+In the next episode we'll count something
+different. How many arithmetic operations
+
+101
+00:10:10,437 --> 00:10:13,969
+does it take to turn those inputs into
+outputs?
+

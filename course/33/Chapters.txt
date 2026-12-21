@@ -1,0 +1,13 @@
+00:00 01 · A swap that changes everything
+00:39 02 · What survives a shuffle?
+01:23 03 · Put position into an angle
+02:02 04 · The angle between them
+02:42 05 · Slide the sentence over
+03:24 06 · Why the rotations cancel
+04:04 07 · More than one clock
+04:44 08 · Why not add a position vector?
+05:38 09 · A clock added to the input
+06:40 10 · A mistake cosine can hide
+07:38 11 · Put the pairs in memory
+08:39 12 · A test for a cache bug
+09:37 13 · Longer is a testable claim

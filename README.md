@@ -1,6 +1,46 @@
-# Transformers from first principles
+# Building language models from scratch
 
-Start with the ambiguous word “seal” and build toward a working decoder block. Each lesson has scene numbers shared by the video, notes, captions and code. All examples use constructed inputs.
+Open Optimization · Worked examples, mathematical notes, experiments and code. Start with a railway announcement and finish with a working 6,819,072-parameter causal decoder.
+
+## Unit 1 · Text and tokenization
+
+**1.1 · What does a language model learn?** — [Notes](course/11/Notes.md) · [Notebook](course/11/Lab.ipynb) · [Interactive lab](course/11/Explorer.html) · [Captions](course/11/Captions.srt)
+
+**1.2 · From raw text to an assistant** — [Notes](course/12/Notes.md) · [Notebook](course/12/Lab.ipynb) · [Interactive lab](course/12/Explorer.html) · [Captions](course/12/Captions.srt)
+
+**1.3 · How computers read text** — [Notes](course/13/Notes.md) · [Notebook](course/13/Lab.ipynb) · [Interactive lab](course/13/Explorer.html) · [Captions](course/13/Captions.srt)
+
+**1.4 · Train a tokenizer by hand** — [Notes](course/14/Notes.md) · [Notebook](course/14/Lab.ipynb) · [Interactive lab](course/14/Explorer.html) · [Captions](course/14/Captions.srt)
+
+## Unit 2 · PyTorch and resource accounting
+
+**2.1 · Tensors without the guesswork** — [Notes](course/21/Notes.md) · [Notebook](course/21/Lab.ipynb) · [Interactive lab](course/21/Explorer.html) · [Captions](course/21/Captions.srt)
+
+**2.2 · Will the model fit?** — [Notes](course/22/Notes.md) · [Notebook](course/22/Lab.ipynb) · [Interactive lab](course/22/Explorer.html) · [Captions](course/22/Captions.srt)
+
+**2.3 · What backward actually computes** — [Notes](course/23/Notes.md) · [Notebook](course/23/Lab.ipynb) · [Interactive lab](course/23/Explorer.html) · [Captions](course/23/Captions.srt)
+
+**2.4 · Train, save and restart a model** — [Notes](course/24/Notes.md) · [Notebook](course/24/Lab.ipynb) · [Interactive lab](course/24/Explorer.html) · [Captions](course/24/Captions.srt)
+
+## Unit 3 · Transformer architecture
+
+**3.1 · How attention works** — [Notes](01/Notes.pdf) · [Notebook](01/Lab.ipynb) · [Interactive lab](01/Explorer.html) · [Scene guide](01/Scene-Guide.pdf)
+
+**3.2 · Multiple heads and the cost of context** — [Notes](course/32/Notes.md) · [Notebook](course/32/Lab.ipynb) · [Interactive lab](course/32/Explorer.html) · [Captions](course/32/Captions.srt)
+
+**3.3 · How word order enters attention** — [Notes](course/33/Notes.md) · [Notebook](course/33/Lab.ipynb) · [Interactive lab](course/33/Explorer.html) · [Captions](course/33/Captions.srt)
+
+**3.4 · Inside a modern transformer block** — [Notes](course/34/Notes.md) · [Notebook](course/34/Lab.ipynb) · [Interactive lab](course/34/Explorer.html) · [Captions](course/34/Captions.srt)
+
+**3.5 · Design a transformer on a budget** — [Notes](course/35/Notes.md) · [Notebook](course/35/Lab.ipynb) · [Interactive lab](course/35/Explorer.html) · [Captions](course/35/Captions.srt)
+
+## Use the materials
+
+Download an Explorer.html with **Download raw file** and open it locally. Each contains a light/dark theme, a parameter experiment and a scene picker. Run the notebook cells in order, or install the [dependencies](course/requirements.txt) in a Python 3.12 virtual environment with `python -m pip install -r course/requirements.txt` and run e.g. `python course/24/Lab.py`. The labs run on CPU. Scene numbers are local to a lesson. [Course coverage and further reading](course/Coverage.md).
+
+## Earlier short versions
+
+The original compact lessons remain available below. Unit 3.1 uses the original attention video. The longer 3.2–3.4 lessons add material after Scene 07.
 
 ## 01 · How Attention Works
 

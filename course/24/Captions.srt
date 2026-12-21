@@ -1,0 +1,500 @@
+1
+00:00:05,000 --> 00:00:10,885
+Imagine your training job stops just before
+the twenty first update. You saved the
+
+2
+00:00:10,885 --> 00:00:16,983
+weights, so you load them and continue. The
+next loss looks familiar. But a few steps
+
+3
+00:00:16,983 --> 00:00:22,230
+later your model is different. Which part
+of the experiment went missing?
+
+4
+00:00:24,730 --> 00:00:30,711
+We're going to reproduce that interruption
+on purpose with a model small enough to run
+
+5
+00:00:30,711 --> 00:00:36,693
+on a laptop. We'll compare two copies after
+one more step, looking all the way down to
+
+6
+00:00:36,693 --> 00:00:40,956
+the parameters rather than trusting a
+rounded loss on screen.
+
+7
+00:00:42,056 --> 00:00:47,584
+To make the comparison fair, we need to
+know exactly what goes into a training
+
+8
+00:00:47,584 --> 00:00:52,902
+step. Start with a sequence, a rule for
+choosing examples, and a model that
+
+9
+00:00:52,902 --> 00:00:56,260
+predicts the next integer from the current
+one.
+
+10
+00:00:58,660 --> 00:01:05,694
+Write zero, one, zero, two, and repeat that
+pattern. After one, the next token is zero.
+
+11
+00:01:05,694 --> 00:01:12,249
+After two, it's also zero. But what comes
+after zero? Sometimes one and sometimes
+
+12
+00:01:12,249 --> 00:01:16,805
+two. Look back one extra place and you
+could tell which.
+
+13
+00:01:17,905 --> 00:01:23,740
+We'll intentionally give the model only the
+current token. That's called a bigram
+
+14
+00:01:23,740 --> 00:01:29,505
+model. Even with perfect training, this
+model can't distinguish the two kinds of
+
+15
+00:01:29,505 --> 00:01:34,415
+zero. The data contain a pattern that our
+chosen inputs have hidden.
+
+16
+00:01:35,515 --> 00:01:41,927
+Build an embedding table with three rows
+and three columns. Row i stores three raw
+
+17
+00:01:41,927 --> 00:01:48,030
+scores for what might follow i. The whole
+model has nine trainable numbers. In
+
+18
+00:01:48,030 --> 00:01:54,288
+PyTorch, assigning that embedding to a
+module attribute registers its parameters
+
+19
+00:01:54,288 --> 00:01:55,756
+for the optimizer.
+
+20
+00:01:58,156 --> 00:02:04,313
+Pick a starting position with room for five
+tokens. Slice the first four for input.
+
+21
+00:02:04,313 --> 00:02:10,250
+Slice the last four for targets. The two
+windows overlap almost completely. That
+
+22
+00:02:10,250 --> 00:02:15,748
+overlap is precisely what lines up the
+question and answer in each column.
+
+23
+00:02:16,848 --> 00:02:22,629
+If our window starts at the beginning of
+the pattern, here's what we get. For the
+
+24
+00:02:22,629 --> 00:02:28,480
+last input, two, the corresponding target
+is zero. Draw several starting positions
+
+25
+00:02:28,480 --> 00:02:32,216
+with a seeded generator and stack the rows
+together.
+
+26
+00:02:33,316 --> 00:02:38,948
+Looking up all those inputs adds a
+vocabulary axis to the result. For the
+
+27
+00:02:38,948 --> 00:02:45,570
+loss, combine batch and time into one long
+list of predictions. Flatten the targets in
+
+28
+00:02:45,570 --> 00:02:52,039
+exactly the same order. Shuffling either
+list independently would create a perfectly
+
+29
+00:02:52,039 --> 00:02:55,159
+valid shape and meaningless supervision.
+
+30
+00:02:57,559 --> 00:03:03,730
+Initialize our table to zero. That's safe
+for this simple lookup model, where each
+
+31
+00:03:03,730 --> 00:03:09,900
+entry can receive a different signal. Don't
+copy that choice blindly into a hidden
+
+32
+00:03:09,900 --> 00:03:16,219
+layer with interchangeable units. They can
+remain stuck learning identical features.
+
+33
+00:03:17,319 --> 00:03:23,648
+With three tied scores, the correct token
+gets one third probability. The negative
+
+34
+00:03:23,648 --> 00:03:29,443
+log of a third is about one point one. If
+the first loss in the lab is very
+
+35
+00:03:29,443 --> 00:03:36,077
+different, stop and inspect initialization
+and labels before running a thousand steps.
+
+36
+00:03:37,177 --> 00:03:43,322
+Pass the raw scores directly to cross
+entropy. It computes the log normalization
+
+37
+00:03:43,322 --> 00:03:49,922
+internally. If you apply softmax first, the
+loss treats those probabilities as another
+
+38
+00:03:49,922 --> 00:03:56,219
+set of scores. Try a strongly preferred
+correct class and see how much that second
+
+39
+00:03:56,219 --> 00:03:58,874
+transformation changes the result.
+
+40
+00:04:01,274 --> 00:04:07,356
+Start each independent update by clearing
+old gradients. Run the model on the batch
+
+41
+00:04:07,356 --> 00:04:13,655
+and compute a scalar loss. If you log that
+number now, label it as the loss before the
+
+42
+00:04:13,655 --> 00:04:18,507
+update. It describes the parameters that
+produced the predictions.
+
+43
+00:04:19,607 --> 00:04:25,991
+Call backward, then step the optimizer. The
+simplest rule subtracts a learning rate
+
+44
+00:04:25,991 --> 00:04:32,299
+times the gradient. Our experiment uses
+Adam, which tracks a smoothed gradient and
+
+45
+00:04:32,299 --> 00:04:38,683
+a smoothed square of the gradient for each
+entry. These histories affect how far we
+
+46
+00:04:38,683 --> 00:04:39,139
+move.
+
+47
+00:04:40,239 --> 00:04:46,752
+Early in training, both averages started at
+zero. Bias corrections depend on how many
+
+48
+00:04:46,752 --> 00:04:53,114
+steps have elapsed. If you restore only the
+weights, you reset the averages and the
+
+49
+00:04:53,114 --> 00:04:58,189
+clock. That's one possible explanation for
+our mysterious restart.
+
+50
+00:05:00,589 --> 00:05:06,776
+Before we train, let's predict the best
+possible average loss on a balanced cycle.
+
+51
+00:05:06,776 --> 00:05:13,112
+Half the positions have an input of one or
+two. At those positions the next token is
+
+52
+00:05:13,112 --> 00:05:18,702
+always zero. We can make the correct
+probability arbitrarily close to one.
+
+53
+00:05:19,802 --> 00:05:25,856
+The other half have input zero. The best
+this model can do on the full balanced
+
+54
+00:05:25,856 --> 00:05:31,607
+pattern is split its probability equally
+between one and two. Each of those
+
+55
+00:05:31,607 --> 00:05:37,282
+positions then costs the natural logarithm
+of two. Average the two halves.
+
+56
+00:05:38,382 --> 00:05:44,565
+We get about point three five. A sampled
+batch may dip below that number. Evaluate a
+
+57
+00:05:44,565 --> 00:05:50,166
+complete cycle before claiming a
+breakthrough. If you let the model read the
+
+58
+00:05:50,166 --> 00:05:55,404
+previous two tokens, the ambiguity
+disappears and the theoretical limit
+
+59
+00:05:55,404 --> 00:05:56,059
+changes.
+
+60
+00:05:58,459 --> 00:06:05,763
+For a stream of length N, each window needs
+T inputs plus one final target. Starting at
+
+61
+00:06:05,763 --> 00:06:12,155
+zero, the last legal starting index is N
+minus T minus one. That's N minus T
+
+62
+00:06:12,155 --> 00:06:17,385
+choices. This is a good place to test the
+shortest valid file.
+
+63
+00:06:18,485 --> 00:06:24,804
+For large files, map an array of token
+identifiers from disk rather than reading
+
+64
+00:06:24,804 --> 00:06:31,046
+the whole file into memory at startup.
+Fetch just the requested windows. Random
+
+65
+00:06:31,046 --> 00:06:37,287
+access can still cause expensive page
+reads, so benchmark the loading path with
+
+66
+00:06:37,287 --> 00:06:39,082
+realistic batch sizes.
+
+67
+00:06:40,182 --> 00:06:45,971
+Keep an eye on the time the accelerator
+spends waiting for input. Preparing the
+
+68
+00:06:45,971 --> 00:06:51,906
+next batch while computing the current one
+can help. Additional workers introduce
+
+69
+00:06:51,906 --> 00:06:57,912
+their own random state and prefetch queues,
+which complicate an exact restart. Our
+
+70
+00:06:57,912 --> 00:07:00,735
+controlled example uses one generator.
+
+71
+00:07:03,135 --> 00:07:09,529
+When memory becomes tight, we can perform
+selected operations at lower precision.
+
+72
+00:07:09,529 --> 00:07:16,313
+Standard half precision uses five exponent
+bits, ten explicit fraction bits and a sign
+
+73
+00:07:16,313 --> 00:07:22,551
+bit. Small gradients can round to zero.
+Large values can overflow even when the
+
+74
+00:07:22,551 --> 00:07:25,202
+final answer would be reasonable.
+
+75
+00:07:26,302 --> 00:07:32,855
+Brain floating point uses eight exponent
+bits and only seven explicit fraction bits.
+
+76
+00:07:32,855 --> 00:07:39,177
+That gives a wider range with coarser
+spacing near one. Try adding one thousandth
+
+77
+00:07:39,177 --> 00:07:44,342
+to one in both formats. Check which format
+keeps a visible change.
+
+78
+00:07:45,442 --> 00:07:51,732
+Automatic mixed precision selects formats
+by operation. Loss scaling can protect
+
+79
+00:07:51,732 --> 00:07:58,566
+small gradients in half precision. Undo the
+scale before clipping or interpreting those
+
+80
+00:07:58,566 --> 00:08:05,011
+gradients. When using a dynamic scaler,
+save its state too. We'll keep our restart
+
+81
+00:08:05,011 --> 00:08:08,816
+experiment in single precision on the
+processor.
+
+82
+00:08:11,216 --> 00:08:17,518
+At the end of step twenty, save the model
+state dictionary and the optimizer state
+
+83
+00:08:17,518 --> 00:08:23,364
+dictionary. Save the step count and the
+configuration needed to rebuild both
+
+84
+00:08:23,364 --> 00:08:29,210
+objects. If you're keeping an in memory
+snapshot, make a deep copy so future
+
+85
+00:08:29,210 --> 00:08:31,032
+changes can't alter it.
+
+86
+00:08:32,132 --> 00:08:38,194
+Save the generator that chooses the next
+starting indices. A seed alone recreates
+
+87
+00:08:38,194 --> 00:08:44,331
+the beginning of its sequence. We want the
+point we've reached. In a larger model,
+
+88
+00:08:44,331 --> 00:08:50,541
+include random streams used for dropout,
+the scheduler state and the data position.
+
+89
+00:08:51,641 --> 00:08:58,391
+Create new objects. Restore the state, then
+sample the next batch. Compare the indices
+
+90
+00:08:58,391 --> 00:09:05,219
+with the uninterrupted run before comparing
+any loss. If the inputs already differ, the
+
+91
+00:09:05,219 --> 00:09:08,943
+optimizer isn't the first thing to
+investigate.
+
+92
+00:09:11,343 --> 00:09:17,615
+Both copies should see the same next batch.
+With the same weights, their losses before
+
+93
+00:09:17,615 --> 00:09:22,949
+the step should match. Here's the
+interesting part. Even a broken restart
+
+94
+00:09:22,949 --> 00:09:28,644
+that forgot all of Adam's history can pass
+those two tests. The failure hasn't
+
+95
+00:09:28,644 --> 00:09:29,654
+happened yet.
+
+96
+00:09:30,754 --> 00:09:37,532
+Apply one update and compare every entry in
+both tables. The lab checks exact equality
+
+97
+00:09:37,532 --> 00:09:44,232
+for this controlled run, then repeats with
+fresh optimizer state. Watch for the first
+
+98
+00:09:44,232 --> 00:09:50,465
+nonzero difference. You've isolated the
+contribution of the optimizer's memory.
+
+99
+00:09:51,565 --> 00:09:57,124
+On other hardware or with different
+software versions, identical seeds don't
+
+100
+00:09:57,124 --> 00:10:02,827
+guarantee identical arithmetic. Decide
+which tolerances are meaningful for the
+
+101
+00:10:02,827 --> 00:10:09,107
+experiment. We've now trained a model whose
+limits we can calculate. The next question
+
+102
+00:10:09,107 --> 00:10:12,572
+is how to give it access to more than one
+word.
+

@@ -1,0 +1,589 @@
+1
+00:00:05,000 --> 00:00:10,980
+The seal swam upstream. Now, imagine we're
+reading that last word. What moved? And how
+
+2
+00:00:10,980 --> 00:00:11,874
+did it move?
+
+3
+00:00:14,374 --> 00:00:19,755
+Seal gives us the animal. Swam gives us the
+action. We'd like to keep both clues, and
+
+4
+00:00:19,755 --> 00:00:21,445
+still know which is which.
+
+5
+00:00:22,545 --> 00:00:28,286
+Last time, we made one weighted average.
+Today we'll let the same position make two
+
+6
+00:00:28,286 --> 00:00:30,610
+different averages, side by side.
+
+7
+00:00:31,710 --> 00:00:37,070
+By the end, we'll see why simply making one
+average twice as wide doesn't give us the
+
+8
+00:00:37,070 --> 00:00:37,943
+same freedom.
+
+9
+00:00:40,343 --> 00:00:45,352
+Let's give each of our last three words a
+little card with two numbers. We'll leave
+
+10
+00:00:45,352 --> 00:00:48,631
+out the article, and use numbers we've
+chosen by hand.
+
+11
+00:00:49,731 --> 00:00:55,170
+Seal carries a one in the first slot. Swam
+carries a one in the second. Upstream
+
+12
+00:00:55,170 --> 00:00:56,446
+carries two zeros.
+
+13
+00:00:57,546 --> 00:01:02,614
+Suppose the weights are forty percent,
+forty percent, and twenty percent. Our
+
+14
+00:01:02,614 --> 00:01:04,889
+message is point four, point four.
+
+15
+00:01:05,989 --> 00:01:10,925
+Can we get point eight in both slots? Take
+a second. How much total weight would we
+
+16
+00:01:10,925 --> 00:01:11,806
+have to spend?
+
+17
+00:01:14,206 --> 00:01:19,352
+We'd need a hundred and sixty percent. A
+single row of attention weights only has a
+
+18
+00:01:19,352 --> 00:01:22,721
+hundred percent to spend. So here's what
+we'll change.
+
+19
+00:01:23,821 --> 00:01:28,774
+Give the first head just the first column
+of our cards. Put eighty percent on seal,
+
+20
+00:01:28,774 --> 00:01:31,132
+and ten percent on each remaining word.
+
+21
+00:01:32,232 --> 00:01:37,441
+Let the second head read the other column.
+This time, give swam eighty percent. Each
+
+22
+00:01:37,441 --> 00:01:39,525
+head stays within its own budget.
+
+23
+00:01:40,625 --> 00:01:45,616
+Put the two answers next to each other.
+Point eight, point eight. Same two output
+
+24
+00:01:45,616 --> 00:01:48,720
+slots. Two different ways of reading the
+sentence.
+
+25
+00:01:51,120 --> 00:01:56,468
+So far, we've been handing out percentages.
+Let's make those exact weights with a dot
+
+26
+00:01:56,468 --> 00:01:59,825
+product. We'll use just one number per
+query and key.
+
+27
+00:02:00,925 --> 00:02:06,375
+At upstream, let the first query be one.
+Give seal a key equal to the natural log of
+
+28
+00:02:06,375 --> 00:02:08,683
+eight. The other two keys are zero.
+
+29
+00:02:09,783 --> 00:02:15,430
+The head width is one, so scaling changes
+nothing. Exponentiate, and we get eight,
+
+30
+00:02:15,430 --> 00:02:19,037
+one, one. Divide by ten. There's our eighty
+percent.
+
+31
+00:02:20,137 --> 00:02:26,015
+The other head uses its own key projection.
+Put that log of eight on swam instead. Now
+
+32
+00:02:26,015 --> 00:02:29,461
+the second calculation works exactly the
+same way.
+
+33
+00:02:31,861 --> 00:02:37,065
+Here's a way to build those projections.
+Start with the two numbers on a card. For
+
+34
+00:02:37,065 --> 00:02:41,454
+the first key, multiply the first number by
+the natural log of eight.
+
+35
+00:02:42,554 --> 00:02:47,921
+For the second key, do the same with the
+second number. For the queries, we can add
+
+36
+00:02:47,921 --> 00:02:51,946
+a constant feature of one and read that
+feature in both heads.
+
+37
+00:02:53,046 --> 00:02:59,108
+These are tiny examples of learned linear
+maps. In a real model, training adjusts the
+
+38
+00:02:59,108 --> 00:03:02,984
+maps. Nobody has to label a head as the
+animal finder.
+
+39
+00:03:04,084 --> 00:03:09,500
+And our budget argument was for those fixed
+cards. If you let a single head learn new
+
+40
+00:03:09,500 --> 00:03:13,341
+values too, it might solve this particular
+task another way.
+
+41
+00:03:15,741 --> 00:03:21,083
+We still have two numbers sitting side by
+side. That's concatenation. The output
+
+42
+00:03:21,083 --> 00:03:24,908
+projection can now combine them in ways an
+average can't.
+
+43
+00:03:26,008 --> 00:03:30,981
+Let's make the first output their sum, and
+the second their difference. We get one
+
+44
+00:03:30,981 --> 00:03:32,180
+point six and zero.
+
+45
+00:03:33,280 --> 00:03:38,749
+Now weaken the second head. Let it give
+swam just half the weight. The pair becomes
+
+46
+00:03:38,749 --> 00:03:40,377
+point eight, point five.
+
+47
+00:03:41,477 --> 00:03:46,871
+Run the same projection. One point three,
+point three. The first number measures
+
+48
+00:03:46,871 --> 00:03:50,933
+total signal. The second tells us which
+signal was stronger.
+
+49
+00:03:53,333 --> 00:03:58,644
+Let's scale up. Imagine three tokens with
+eight features each. We'll use two heads,
+
+50
+00:03:58,644 --> 00:04:00,225
+each four features wide.
+
+51
+00:04:01,325 --> 00:04:06,922
+Each head builds a three by three table of
+scores. With a causal mask, each position
+
+52
+00:04:06,922 --> 00:04:11,137
+can read itself and earlier words. Both
+heads follow that rule.
+
+53
+00:04:12,237 --> 00:04:17,336
+Each table mixes three rows of values into
+three rows of four numbers. Join the
+
+54
+00:04:17,336 --> 00:04:22,499
+columns, and we're back to three rows of
+eight. The output projection keeps that
+
+55
+00:04:22,499 --> 00:04:22,945
+width.
+
+56
+00:04:24,045 --> 00:04:29,517
+And now consider the cost of remembering
+all the keys and values when we generate a
+
+57
+00:04:29,517 --> 00:04:30,364
+long answer.
+
+58
+00:04:32,764 --> 00:04:38,239
+Picture a decoder that just read the seal
+swam. It predicts upstream. For the next
+
+59
+00:04:38,239 --> 00:04:43,648
+prediction it could run all four words
+through the whole network again. But which
+
+60
+00:04:43,648 --> 00:04:48,859
+of the previous representations could
+possibly have changed when we added that
+
+61
+00:04:48,859 --> 00:04:49,584
+last word?
+
+62
+00:04:52,084 --> 00:04:57,642
+In a causal decoder at evaluation time,
+with positions fixed and no other path to
+
+63
+00:04:57,642 --> 00:05:03,336
+the future, the first three rows couldn't
+read the new token. Their keys and values
+
+64
+00:05:03,336 --> 00:05:08,894
+in each layer remain usable. Store them
+instead of rebuilding them on every call.
+
+65
+00:05:09,994 --> 00:05:15,193
+Compute the new query, key and value.
+Append the key and value to the cache.
+
+66
+00:05:15,193 --> 00:05:20,188
+Compare the new query with all the
+available keys, including the one just
+
+67
+00:05:20,188 --> 00:05:25,859
+appended. We still have to read the past.
+What we've saved is the work of computing
+
+68
+00:05:25,859 --> 00:05:27,884
+those past projections again.
+
+69
+00:05:30,284 --> 00:05:35,993
+Let's see what that convenience costs.
+Count two arrays, one for keys and one for
+
+70
+00:05:35,993 --> 00:05:41,910
+values. Each layer stores a row for every
+token in every sequence, for every key and
+
+71
+00:05:41,910 --> 00:05:46,783
+value head. Multiply by the width of a head
+and the bytes per number.
+
+72
+00:05:47,883 --> 00:05:53,519
+Take one sequence of four thousand ninety
+six tokens, thirty two layers, thirty two
+
+73
+00:05:53,519 --> 00:05:59,156
+heads and a hundred twenty eight features
+per head. With two byte entries, a single
+
+74
+00:05:59,156 --> 00:06:03,853
+layer already takes sixty four binary
+megabytes for these two arrays.
+
+75
+00:06:04,953 --> 00:06:10,771
+Multiply by thirty two layers. We've used
+two binary gigabytes even before counting
+
+76
+00:06:10,771 --> 00:06:16,728
+model weights. Eight independent sequences
+at that same length would need sixteen. If
+
+77
+00:06:16,728 --> 00:06:22,200
+your service slows down as prompts get
+longer, watch the volume of cached data
+
+78
+00:06:22,200 --> 00:06:23,862
+passing through memory.
+
+79
+00:06:26,262 --> 00:06:31,909
+Standard multi head attention lets every
+query head have a separate set of keys and
+
+80
+00:06:31,909 --> 00:06:37,287
+values. But a query can still ask a
+different question while searching the same
+
+81
+00:06:37,287 --> 00:06:42,464
+set of keys. That's the idea behind
+grouping. Keep the number of query heads
+
+82
+00:06:42,464 --> 00:06:42,934
+fixed.
+
+83
+00:06:44,034 --> 00:06:50,369
+Divide thirty two queries into eight groups
+of four. Each group now uses just one key
+
+84
+00:06:50,369 --> 00:06:56,556
+projection and one value projection. We've
+divided storage by four. What happens if
+
+85
+00:06:56,556 --> 00:07:01,197
+all thirty two query heads share a single
+pair of projections?
+
+86
+00:07:03,697 --> 00:07:09,691
+That's multi query attention. The cache
+drops to sixty four binary megabytes across
+
+87
+00:07:09,691 --> 00:07:15,828
+the entire stack. Each query still computes
+its own softmax. The storage reduction is
+
+88
+00:07:15,828 --> 00:07:21,252
+real, but a naive implementation that
+physically copies the shared keys can
+
+89
+00:07:21,252 --> 00:07:23,393
+squander much of the benefit.
+
+90
+00:07:25,793 --> 00:07:31,639
+Try two keys, zero and one, with scalar
+queries. Give the first query a positive
+
+91
+00:07:31,639 --> 00:07:37,630
+value equal to the natural log of three.
+The second key gets three quarters of the
+
+92
+00:07:37,630 --> 00:07:41,745
+weight. Now change only the query by
+reversing its sign.
+
+93
+00:07:42,845 --> 00:07:48,712
+The first score stays zero and the second
+becomes negative. Its exponential is one
+
+94
+00:07:48,712 --> 00:07:54,155
+third. After normalization the second key
+gets only one quarter. We have two
+
+95
+00:07:54,155 --> 00:07:59,739
+different attention distributions even
+though both heads used exactly the same
+
+96
+00:07:59,739 --> 00:08:00,164
+keys.
+
+97
+00:08:01,264 --> 00:08:07,200
+Sharing imposes a constraint on what can be
+stored. Whether it costs predictive quality
+
+98
+00:08:07,200 --> 00:08:12,596
+depends on the trained model. The grouped
+query study by Ainslie and colleagues
+
+99
+00:08:12,596 --> 00:08:18,127
+examined adapting existing models with
+additional training. Its speed and quality
+
+100
+00:08:18,127 --> 00:08:23,591
+measurements depend on that setup. A cache
+formula alone can't predict accuracy.
+
+101
+00:08:25,991 --> 00:08:31,403
+Instead of changing the number of heads,
+limit the positions available to each
+
+102
+00:08:31,403 --> 00:08:37,157
+query. With a window of three including the
+current token, position six reads four,
+
+103
+00:08:37,157 --> 00:08:42,911
+five and six. Could a signal from position
+two still influence it after two layers?
+
+104
+00:08:45,411 --> 00:08:51,498
+Yes. At the first layer, position four can
+read two. At the second layer, position six
+
+105
+00:08:51,498 --> 00:08:57,585
+can read that updated position four. Every
+additional layer extends the possible reach
+
+106
+00:08:57,585 --> 00:09:02,833
+by two positions in this example.
+Reachability doesn't guarantee the model
+
+107
+00:09:02,833 --> 00:09:05,212
+preserved the useful information.
+
+108
+00:09:06,312 --> 00:09:11,441
+A stack of local layers can pass
+information in stages. Interleaving some
+
+109
+00:09:11,441 --> 00:09:16,710
+full attention layers provides direct
+routes to distant positions. The full
+
+110
+00:09:16,710 --> 00:09:21,978
+layers still need their longer histories.
+Count each type separately before
+
+111
+00:09:21,978 --> 00:09:24,889
+estimating how much cache you can remove.
+
+112
+00:09:27,289 --> 00:09:33,443
+Here's one final design exercise. Use eight
+key and value heads throughout. Of thirty
+
+113
+00:09:33,443 --> 00:09:39,526
+two layers, let twenty four keep a thousand
+twenty four positions and eight keep all
+
+114
+00:09:39,526 --> 00:09:45,393
+four thousand ninety six. Assume the local
+implementation actually discards older
+
+115
+00:09:45,393 --> 00:09:46,037
+entries.
+
+116
+00:09:47,137 --> 00:09:52,155
+Each full layer takes sixteen binary
+megabytes. A local layer takes four.
+
+117
+00:09:52,155 --> 00:09:57,782
+Multiply by the counts and add the results.
+You should get two hundred twenty four
+
+118
+00:09:57,782 --> 00:10:03,274
+binary megabytes, compared with five
+hundred twelve for an entirely full grouped
+
+119
+00:10:03,274 --> 00:10:03,749
+model.
+
+120
+00:10:04,849 --> 00:10:10,810
+In the lab, change the window and the group
+count separately. Test a cached calculation
+
+121
+00:10:10,810 --> 00:10:16,635
+against an uncached one with the same mask.
+Then measure latency. We've accounted for
+
+122
+00:10:16,635 --> 00:10:22,190
+the cost of keeping the words. Next we'll
+ask how the model remembers which order
+
+123
+00:10:22,190 --> 00:10:23,138
+they came in.
+

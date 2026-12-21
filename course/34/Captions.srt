@@ -1,0 +1,602 @@
+1
+00:00:05,000 --> 00:00:10,123
+The seal swam. By the time we reach swam,
+attention can bring in a clue from seal.
+
+2
+00:00:10,123 --> 00:00:14,259
+Now what happens to the information we
+already had about swimming?
+
+3
+00:00:16,759 --> 00:00:22,057
+Imagine replacing the entire entry for swam
+with whatever the other words sent over.
+
+4
+00:00:22,057 --> 00:00:25,548
+That sounds like a pretty easy way to
+forget something.
+
+5
+00:00:26,648 --> 00:00:31,905
+A transformer gives the old information a
+direct path forward. The new message gets
+
+6
+00:00:31,905 --> 00:00:33,219
+added along the way.
+
+7
+00:00:34,319 --> 00:00:39,105
+Let's follow two numbers through a whole
+block. By the end, you'll be able to turn
+
+8
+00:00:39,105 --> 00:00:42,276
+off half the block, and predict exactly
+what survives.
+
+9
+00:00:44,676 --> 00:00:49,272
+Here's our route. We're using a decoder
+with normalization before each branch.
+
+10
+00:00:49,272 --> 00:00:51,715
+You'll hear this called a pre norm block.
+
+11
+00:00:52,815 --> 00:00:58,249
+First, attention reads across the allowed
+words. Each position gets an update. Add
+
+12
+00:00:58,249 --> 00:01:00,410
+that update to the original row.
+
+13
+00:01:01,510 --> 00:01:06,660
+Then a small neural network works on each
+updated row separately. All the positions
+
+14
+00:01:06,660 --> 00:01:11,319
+use the same network, but this time there's
+no looking across the sentence.
+
+15
+00:01:12,419 --> 00:01:17,526
+Add its answer too. Those two additions are
+called residual connections. Let's slow
+
+16
+00:01:17,526 --> 00:01:19,836
+down and put numbers on both of them.
+
+17
+00:01:22,236 --> 00:01:27,358
+Start the row for swam at three, four.
+Before attention reads it, we'll rescale a
+
+18
+00:01:27,358 --> 00:01:30,043
+copy using root mean square normalization.
+
+19
+00:01:31,143 --> 00:01:36,137
+Square the entries. Nine and sixteen. Their
+average is twelve and a half. Take the
+
+20
+00:01:36,137 --> 00:01:39,326
+square root, and we get about three point
+five four.
+
+21
+00:01:40,426 --> 00:01:45,694
+Divide both entries by that number. The
+result is about point eight five, one point
+
+22
+00:01:45,694 --> 00:01:50,020
+one three. The original three and four are
+still on the direct path.
+
+23
+00:01:51,120 --> 00:01:56,628
+We'll use unit gains and leave out the tiny
+stabilizing constant for this nonzero
+
+24
+00:01:56,628 --> 00:02:02,070
+example. In code we add that constant
+before the square root so even an all zero
+
+25
+00:02:02,070 --> 00:02:02,943
+row is safe.
+
+26
+00:02:05,343 --> 00:02:10,380
+Now let's zoom in on the attention branch.
+Imagine we've already projected our
+
+27
+00:02:10,380 --> 00:02:15,289
+normalized rows into values. We'll pick
+simple values and scores to make the
+
+28
+00:02:15,289 --> 00:02:16,564
+arithmetic visible.
+
+29
+00:02:17,664 --> 00:02:22,203
+Give the three words weights of one
+quarter, one half, and one quarter. The
+
+30
+00:02:22,203 --> 00:02:24,891
+middle word, seal, sends the pair two,
+zero.
+
+31
+00:02:25,991 --> 00:02:31,428
+The first word sends zero, zero. Swam
+itself sends zero, four. Take the weighted
+
+32
+00:02:31,428 --> 00:02:34,515
+sum. We get one from seal, and one from
+swam.
+
+33
+00:02:35,615 --> 00:02:40,832
+With an identity output projection, the
+message is one, one. Add it to three, four.
+
+34
+00:02:40,832 --> 00:02:43,006
+Our working row is now four, five.
+
+35
+00:02:45,406 --> 00:02:50,836
+The second branch starts from four, five.
+Normalize again. The new root mean square
+
+36
+00:02:50,836 --> 00:02:53,486
+is the square root of twenty point five.
+
+37
+00:02:54,586 --> 00:03:00,337
+Call those normalized entries a and b. For
+our little network, make three hidden
+
+38
+00:03:00,337 --> 00:03:03,461
+features. Take a, b minus a, and a minus b.
+
+39
+00:03:04,561 --> 00:03:10,056
+Now use a rectifier. It keeps positive
+numbers and clips negative ones to zero.
+
+40
+00:03:10,056 --> 00:03:13,284
+Since b is bigger, the third feature
+vanishes.
+
+41
+00:03:14,384 --> 00:03:19,550
+Project back to two numbers. We'll keep the
+first feature and subtract the third from
+
+42
+00:03:19,550 --> 00:03:23,514
+the second. Our update is about point eight
+eight, point two two.
+
+43
+00:03:25,914 --> 00:03:31,115
+Add that update to four, five. We finish at
+about four point eight eight, five point
+
+44
+00:03:31,115 --> 00:03:34,847
+two two. We started with two numbers, and
+we still have two.
+
+45
+00:03:35,947 --> 00:03:40,774
+Here's a quick check. If we set the last
+projection of the little network to zero,
+
+46
+00:03:40,774 --> 00:03:42,752
+and there's no bias, what's left?
+
+47
+00:03:45,252 --> 00:03:51,272
+We get four, five. Attention still made its
+contribution. Now set the attention output
+
+48
+00:03:51,272 --> 00:03:53,209
+projection to zero as well.
+
+49
+00:03:54,309 --> 00:03:59,354
+We're back at three, four. Both branches
+can compute all they want. If neither
+
+50
+00:03:59,354 --> 00:04:03,760
+writes anything back, this block passes the
+input through unchanged.
+
+51
+00:04:06,160 --> 00:04:11,300
+Stack another block on top. Its attention
+can now read rows that already contain
+
+52
+00:04:11,300 --> 00:04:16,059
+clues from neighboring words. That's how
+information can travel in stages.
+
+53
+00:04:17,159 --> 00:04:22,472
+In our decoder, after the last block, we
+normalize once more. A final linear map
+
+54
+00:04:22,472 --> 00:04:25,752
+gives one score for each token in the
+vocabulary.
+
+55
+00:04:26,852 --> 00:04:32,289
+Suppose our whole vocabulary had just two
+possible endings. If upstream beats away by
+
+56
+00:04:32,289 --> 00:04:37,600
+the natural log of three, softmax gives
+upstream three quarters of the probability.
+
+57
+00:04:38,700 --> 00:04:43,928
+Now that we can trace a complete block, we
+can change one design choice at a time.
+
+58
+00:04:43,928 --> 00:04:46,007
+Which choices are worth keeping?
+
+59
+00:04:48,407 --> 00:04:53,703
+Consider the original numbers three and
+four again. Layer normalization first
+
+60
+00:04:53,703 --> 00:04:59,474
+subtracts the mean, which is three and a
+half. The centered entries are negative one
+
+61
+00:04:59,474 --> 00:05:04,702
+half and positive one half. Their
+population standard deviation is one half.
+
+62
+00:05:04,702 --> 00:05:08,097
+Ignore the stabilizer for these nonconstant
+rows.
+
+63
+00:05:09,197 --> 00:05:14,941
+Divide through. With unit gains and zero
+biases we get negative one and positive
+
+64
+00:05:14,941 --> 00:05:20,259
+one. Add a hundred to both inputs and
+repeat. Centering removes that shift
+
+65
+00:05:20,259 --> 00:05:26,358
+exactly. Compare this to the positive pair
+produced by root mean square normalization
+
+66
+00:05:26,358 --> 00:05:26,996
+earlier.
+
+67
+00:05:28,096 --> 00:05:33,591
+Root mean square normalization leaves the
+common offset in the direction of the
+
+68
+00:05:33,591 --> 00:05:39,293
+vector. It also avoids computing a separate
+mean for centering. Whether this saves
+
+69
+00:05:39,293 --> 00:05:45,200
+noticeable time depends on the kernel. The
+two operations have different mathematical
+
+70
+00:05:45,200 --> 00:05:48,635
+behavior even if they take exactly the same
+time.
+
+71
+00:05:51,035 --> 00:05:57,155
+In our block the branch reads a normalized
+copy. Set the branch output to zero and the
+
+72
+00:05:57,155 --> 00:06:02,572
+shortcut carries the whole input forward.
+Now move normalization outside the
+
+73
+00:06:02,572 --> 00:06:08,059
+addition, as in the original transformer.
+Repeat that zero branch experiment.
+
+74
+00:06:09,159 --> 00:06:14,739
+The result is the normalized input. That
+distinction carries into the derivative.
+
+75
+00:06:14,739 --> 00:06:20,591
+With normalization inside the branch, the
+derivative contains a direct identity term.
+
+76
+00:06:20,591 --> 00:06:26,511
+With normalization after the addition, even
+the shortcut passes through the derivative
+
+77
+00:06:26,511 --> 00:06:27,736
+of normalization.
+
+78
+00:06:28,836 --> 00:06:34,537
+Xiong and colleagues studied gradient sizes
+at initialization and tested learning rate
+
+79
+00:06:34,537 --> 00:06:39,779
+warmup under these arrangements. Their
+analysis helps explain why placement can
+
+80
+00:06:39,779 --> 00:06:45,153
+affect stability. It doesn't tell us to
+delete warmup from every training recipe.
+
+81
+00:06:45,153 --> 00:06:49,871
+Some architectures even normalize both the
+input and the branch output.
+
+82
+00:06:52,271 --> 00:06:57,650
+Imagine removing the rectifier from our
+network. Two linear maps in succession
+
+83
+00:06:57,650 --> 00:07:03,029
+collapse into one matrix product. Even a
+gigantic intermediate dimension won't
+
+84
+00:07:03,029 --> 00:07:08,612
+change that fact. Adding biases gives an
+affine map, which still can't change its
+
+85
+00:07:08,612 --> 00:07:10,723
+slope across different inputs.
+
+86
+00:07:11,823 --> 00:07:17,044
+The rectifier gives different regions
+different slopes. In one dimension any
+
+87
+00:07:17,044 --> 00:07:22,468
+negative input becomes zero. A smooth
+alternative called gel you multiplies the
+
+88
+00:07:22,468 --> 00:07:28,028
+input by the standard normal cumulative
+probability at that point. Small negative
+
+89
+00:07:28,028 --> 00:07:30,808
+inputs can have a small negative output.
+
+90
+00:07:31,908 --> 00:07:37,970
+Another option multiplies the input by its
+sigmoid. That's the activation often called
+
+91
+00:07:37,970 --> 00:07:43,824
+swish, with the scale fixed to one. At zero
+the output is zero. At a large positive
+
+92
+00:07:43,824 --> 00:07:49,747
+input the gate approaches one. Now we'll
+use this smooth function to control another
+
+93
+00:07:49,747 --> 00:07:50,931
+learned feature.
+
+94
+00:07:53,331 --> 00:07:59,044
+Send the same normalized vector through two
+different matrices. Apply swish to one
+
+95
+00:07:59,044 --> 00:08:04,689
+result. Multiply corresponding entries from
+the two results. Finally, use a third
+
+96
+00:08:04,689 --> 00:08:10,540
+matrix to project back to the model width.
+That's the gated feed forward layer shown
+
+97
+00:08:10,540 --> 00:08:10,953
+here.
+
+98
+00:08:12,052 --> 00:08:17,925
+Suppose one gate input is zero while the
+other branch supplies seven. The product is
+
+99
+00:08:17,925 --> 00:08:23,659
+zero. Change the gate input to two. Its
+sigmoid is about point eight eight, so the
+
+100
+00:08:23,659 --> 00:08:27,114
+activated gate becomes about one point
+seven six.
+
+101
+00:08:28,214 --> 00:08:34,210
+Multiply by seven. The feature has grown to
+about twelve point three. Calling this a
+
+102
+00:08:34,210 --> 00:08:40,065
+gate can be misleading if it makes you
+picture a probability between zero and one.
+
+103
+00:08:40,065 --> 00:08:45,003
+The activated multiplier can amplify a
+value or even change its sign.
+
+104
+00:08:47,403 --> 00:08:53,121
+Count the weights in an ordinary feed
+forward network. We expand from width d to
+
+105
+00:08:53,121 --> 00:08:58,909
+four times d, then project back. Ignoring
+biases, that's eight times d squared. A
+
+106
+00:08:58,909 --> 00:09:03,638
+gated network at that same hidden width has
+an extra input matrix.
+
+107
+00:09:04,738 --> 00:09:09,979
+Equate the budgets and solve for the gated
+width. We get eight thirds of the model
+
+108
+00:09:09,979 --> 00:09:15,346
+width. For a model width of seven hundred
+sixty eight, that gives two thousand forty
+
+109
+00:09:15,346 --> 00:09:20,397
+eight hidden units instead of three
+thousand seventy two. Both versions now use
+
+110
+00:09:20,397 --> 00:09:22,607
+the same number of matrix entries.
+
+111
+00:09:23,707 --> 00:09:29,740
+In the paper on gated linear unit variants,
+Shazeer found gains for some gated choices
+
+112
+00:09:29,740 --> 00:09:35,497
+in transformer experiments. To test that
+idea yourself, compare at a fixed budget,
+
+113
+00:09:35,497 --> 00:09:41,045
+repeat across seeds, and time the actual
+implementation. Equal parameter counts
+
+114
+00:09:41,045 --> 00:09:43,611
+needn't imply equal wall clock time.
+
+115
+00:09:46,011 --> 00:09:50,988
+In our original trace, the second branch
+read four and five because attention had
+
+116
+00:09:50,988 --> 00:09:56,208
+already written its message. What if both
+branches started together? The feed forward
+
+117
+00:09:56,208 --> 00:10:01,307
+network would have to read three and four
+instead. It couldn't wait for the update.
+
+118
+00:10:02,407 --> 00:10:07,875
+Normalize three and four and run our little
+network again. The new update is roughly
+
+119
+00:10:07,875 --> 00:10:13,343
+point eight five and point two eight. Add
+the original attention message too. We end
+
+120
+00:10:13,343 --> 00:10:18,617
+near four point eight five and five point
+two eight. Compare that with the serial
+
+121
+00:10:18,617 --> 00:10:19,132
+answer.
+
+122
+00:10:20,232 --> 00:10:25,404
+So the ability to run branches in parallel
+comes from changing which inputs they
+
+123
+00:10:25,404 --> 00:10:30,703
+consume. The change affects the function
+we're training. Next time we'll put these
+
+124
+00:10:30,703 --> 00:10:35,938
+choices together and design a model under a
+fixed parameter budget, then look for
+
+125
+00:10:35,938 --> 00:10:37,917
+warning signs during training.
+

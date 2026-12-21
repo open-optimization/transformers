@@ -1,0 +1,537 @@
+1
+00:00:05,000 --> 00:00:10,734
+You've got room for seven million trainable
+numbers. A colleague proposes a decoder
+
+2
+00:00:10,734 --> 00:00:16,401
+with a vocabulary of eight thousand one
+hundred ninety two, a width of two hundred
+
+3
+00:00:16,401 --> 00:00:22,203
+fifty six, and six blocks. Can we build it?
+A single design decision will change the
+
+4
+00:00:22,203 --> 00:00:22,749
+answer.
+
+5
+00:00:23,849 --> 00:00:30,284
+Use four ordinary attention heads of width
+sixty four. Use a feed forward network that
+
+6
+00:00:30,284 --> 00:00:36,127
+expands to four times the model width.
+We'll omit biases, use rotary positions
+
+7
+00:00:36,127 --> 00:00:42,340
+with fixed frequencies, and include two
+learned normalization scales per block plus
+
+8
+00:00:42,340 --> 00:00:44,115
+one final scale vector.
+
+9
+00:00:45,215 --> 00:00:51,095
+Let's keep three accounts. The repeating
+matrices in each block, the parameters that
+
+10
+00:00:51,095 --> 00:00:56,905
+connect the model to its vocabulary, and
+the smaller normalization terms. We'll add
+
+11
+00:00:56,905 --> 00:01:01,678
+them up, then check our arithmetic against
+a real module in the lab.
+
+12
+00:01:04,078 --> 00:01:10,331
+Every token arrives with two hundred fifty
+six features. Four heads each need sixty
+
+13
+00:01:10,331 --> 00:01:16,286
+four query coordinates. Put all four query
+maps side by side. We get one square
+
+14
+00:01:16,286 --> 00:01:22,464
+matrix. Repeat for keys and values. We've
+spent three squares of the width so far.
+
+15
+00:01:23,564 --> 00:01:29,218
+Concatenating the heads gives us the same
+total width again. The output map needs a
+
+16
+00:01:29,218 --> 00:01:34,939
+fourth square. Multiply four by two hundred
+fifty six squared and we get two hundred
+
+17
+00:01:34,939 --> 00:01:40,459
+sixty two thousand one hundred forty four
+parameters for attention in each block.
+
+18
+00:01:41,559 --> 00:01:47,366
+What if we used eight heads with thirty two
+coordinates each? The count stays the same
+
+19
+00:01:47,366 --> 00:01:52,974
+because the total projection width stays
+fixed. The number of separate score tables
+
+20
+00:01:52,974 --> 00:01:58,581
+doubles. That can change memory traffic,
+kernel choices and the behaviors different
+
+21
+00:01:58,581 --> 00:01:59,716
+heads can learn.
+
+22
+00:02:02,116 --> 00:02:08,029
+Each feed forward matrix has two hundred
+fifty six times a thousand twenty four
+
+23
+00:02:08,029 --> 00:02:13,645
+entries. Count both directions. Together
+they're twice as large as all four
+
+24
+00:02:13,645 --> 00:02:19,558
+attention maps combined. This is an easy
+cost to miss when most of the diagrams
+
+25
+00:02:19,558 --> 00:02:21,036
+focus on attention.
+
+26
+00:02:22,136 --> 00:02:28,181
+Adding the two branches gives seven hundred
+eighty six thousand four hundred thirty two
+
+27
+00:02:28,181 --> 00:02:33,951
+entries per block. With six independent
+blocks, multiply by six. Reusing a class in
+
+28
+00:02:33,951 --> 00:02:38,278
+code doesn't share its weights if we
+instantiate it six times.
+
+29
+00:02:39,378 --> 00:02:44,979
+A gated alternative requires three
+matrices. Matching the budget exactly would
+
+30
+00:02:44,979 --> 00:02:50,864
+ask for eight thirds of two hundred fifty
+six hidden units. That isn't an integer.
+
+31
+00:02:50,864 --> 00:02:56,749
+Rounding to a convenient hardware multiple
+changes the count. Recompute the budget
+
+32
+00:02:56,749 --> 00:03:00,010
+after rounding rather than assuming
+equality.
+
+33
+00:03:02,410 --> 00:03:08,340
+Each vocabulary item needs a vector with
+two hundred fifty six features. That's a
+
+34
+00:03:08,340 --> 00:03:14,413
+little over two million entries. A separate
+classifier predicting a score for every
+
+35
+00:03:14,413 --> 00:03:20,776
+vocabulary item would need another table of
+exactly the same size. We're over the limit
+
+36
+00:03:20,776 --> 00:03:22,006
+if we keep both.
+
+37
+00:03:23,106 --> 00:03:28,963
+Instead, reuse the embedding weights to
+score the final representation against
+
+38
+00:03:28,963 --> 00:03:35,118
+every token vector. This is called weight
+tying. We store one parameter object and
+
+39
+00:03:35,118 --> 00:03:40,530
+use it twice. Now add thirteen
+normalization vectors, each of length two
+
+40
+00:03:40,530 --> 00:03:41,939
+hundred fifty six.
+
+41
+00:03:43,039 --> 00:03:49,350
+The tied version fits. The untied one needs
+nearly nine million parameters. In the lab,
+
+42
+00:03:49,350 --> 00:03:55,015
+compare the storage and the parameter
+identities. Two independent tensors that
+
+43
+00:03:55,015 --> 00:04:00,895
+happen to start with the same numbers can
+drift apart. We want a single parameter
+
+44
+00:04:00,895 --> 00:04:03,477
+receiving gradients from both uses.
+
+45
+00:04:05,877 --> 00:04:11,053
+Suppose our main constraint is the
+repeating block budget. Double the layer
+
+46
+00:04:11,053 --> 00:04:16,502
+count. To keep that part of the model
+roughly fixed, should we cut the width in
+
+47
+00:04:16,502 --> 00:04:22,087
+half? Try substituting that choice in the
+expression. Width appears twice in each
+
+48
+00:04:22,087 --> 00:04:22,632
+matrix.
+
+49
+00:04:23,732 --> 00:04:29,139
+The better starting point is to divide by
+the square root of two. We get about a
+
+50
+00:04:29,139 --> 00:04:34,545
+hundred eighty one. That number may be
+awkward for splitting into heads. And the
+
+51
+00:04:34,545 --> 00:04:39,818
+vocabulary account just shrank as well. A
+fair comparison has to revisit both.
+
+52
+00:04:40,918 --> 00:04:46,857
+A deeper model has more sequential steps
+for each generated token. A wider one may
+
+53
+00:04:46,857 --> 00:04:52,010
+use larger matrix operations more
+efficiently. The width divided by the
+
+54
+00:04:52,010 --> 00:04:57,878
+number of layers is a useful description,
+but there's no single ratio that solves
+
+55
+00:04:57,878 --> 00:05:00,812
+this trade for every processor and task.
+
+56
+00:05:03,212 --> 00:05:09,564
+To find out, compare candidates on the same
+held out documents. Record training tokens,
+
+57
+00:05:09,564 --> 00:05:15,049
+compute, peak memory and time per update.
+Match what you can and report the
+
+58
+00:05:15,049 --> 00:05:21,329
+differences. A winner after a fixed number
+of steps might lose after a fixed number of
+
+59
+00:05:21,329 --> 00:05:21,834
+hours.
+
+60
+00:05:22,934 --> 00:05:28,943
+Try a controlled change. During training,
+randomly zero ten percent of selected
+
+61
+00:05:28,943 --> 00:05:34,877
+activations and rescale the survivors to
+preserve their expectation. Turn that
+
+62
+00:05:34,877 --> 00:05:40,886
+randomness off for evaluation. Does
+validation improve? A tiny repeated dataset
+
+63
+00:05:40,886 --> 00:05:45,393
+and a huge stream of fresh text can give
+different answers.
+
+64
+00:05:46,493 --> 00:05:52,159
+Decoupled weight decay shrinks selected
+weights by a factor that depends on both
+
+65
+00:05:52,159 --> 00:05:57,826
+the decay coefficient and the learning
+rate. Changing the learning rate schedule
+
+66
+00:05:57,826 --> 00:06:03,702
+therefore changes the cumulative shrinkage.
+Record both settings. Otherwise you can
+
+67
+00:06:03,702 --> 00:06:06,360
+easily credit the wrong intervention.
+
+68
+00:06:08,760 --> 00:06:14,620
+Now the training log reports an undefined
+loss. Start with two output scores, a
+
+69
+00:06:14,620 --> 00:06:20,040
+thousand and a thousand and one.
+Exponentiating either directly in single
+
+70
+00:06:20,040 --> 00:06:25,533
+precision overflows. But their
+probabilities are completely ordinary. What
+
+71
+00:06:25,533 --> 00:06:29,268
+can we subtract without changing the
+distribution?
+
+72
+00:06:31,768 --> 00:06:37,416
+Subtract the maximum from both. The
+exponentials are now at most one, and the
+
+73
+00:06:37,416 --> 00:06:43,281
+largest equals one. The common scaling
+factor cancels. The second probability is
+
+74
+00:06:43,281 --> 00:06:48,929
+about seventy three percent. Use a stable
+log softmax when you need the loss.
+
+75
+00:06:50,029 --> 00:06:55,884
+Try a different pair, zero and a hundred.
+Subtracting the maximum prevents overflow,
+
+76
+00:06:55,884 --> 00:07:01,396
+but the distribution remains extremely
+sharp. That's a large difference between
+
+77
+00:07:01,396 --> 00:07:07,045
+scores. A common shift can't change it.
+Check the spread of the scores separately
+
+78
+00:07:07,045 --> 00:07:08,836
+from their overall level.
+
+79
+00:07:11,236 --> 00:07:17,207
+Two equal scores give equal probabilities
+regardless of their common value. The
+
+80
+00:07:17,207 --> 00:07:23,701
+logarithm of the sum of their exponentials
+does care about that value. With two zeros,
+
+81
+00:07:23,701 --> 00:07:30,269
+it equals the natural logarithm of two. Add
+ten to both scores and it increases by ten.
+
+82
+00:07:31,369 --> 00:07:37,769
+An auxiliary term called z loss penalizes
+the square of this log normalizer, scaled
+
+83
+00:07:37,769 --> 00:07:44,246
+by a coefficient. This changes the training
+objective. It discourages the normalizer
+
+84
+00:07:44,246 --> 00:07:50,418
+from drifting far from zero even when
+ordinary cross entropy is indifferent to a
+
+85
+00:07:50,418 --> 00:07:51,484
+common shift.
+
+86
+00:07:52,584 --> 00:07:58,102
+That's different from merely subtracting
+the maximum during computation. If you
+
+87
+00:07:58,102 --> 00:08:03,896
+implement the penalty from shifted scores,
+add the maximum back when recovering the
+
+88
+00:08:03,896 --> 00:08:09,552
+log normalizer. Otherwise you've removed
+exactly the common shift the penalty was
+
+89
+00:08:09,552 --> 00:08:11,001
+supposed to observe.
+
+90
+00:08:13,401 --> 00:08:19,355
+Inside attention, the raw dot product is
+the product of the two vector lengths and
+
+91
+00:08:19,355 --> 00:08:25,310
+the cosine of the angle. Even if directions
+stay fixed, growing lengths can create
+
+92
+00:08:25,310 --> 00:08:31,480
+large score gaps. Normalizing queries and
+keys before their dot product is one way to
+
+93
+00:08:31,480 --> 00:08:33,201
+address that mechanism.
+
+94
+00:08:34,301 --> 00:08:41,077
+Another technique smoothly limits the score
+itself. Divide by a positive cap, apply the
+
+95
+00:08:41,077 --> 00:08:47,313
+hyperbolic tangent, then multiply back.
+Near zero the slope is about one. With a
+
+96
+00:08:47,313 --> 00:08:51,933
+cap of ten, a score of a hundred ends up
+very close to ten.
+
+97
+00:08:53,033 --> 00:08:58,980
+Here's a subtle implementation error. If
+you apply that cap after setting forbidden
+
+98
+00:08:58,980 --> 00:09:05,139
+scores to negative infinity, those entries
+turn into finite negative numbers. They can
+
+99
+00:09:05,139 --> 00:09:10,874
+receive weight again. Cap the valid scores
+first, then apply the mask. Include a
+
+100
+00:09:10,874 --> 00:09:13,847
+future token test in your implementation.
+
+101
+00:09:16,247 --> 00:09:21,672
+Back to our budget. We have a hundred
+eighty thousand nine hundred twenty eight
+
+102
+00:09:21,672 --> 00:09:27,097
+parameters left. Could we add another
+thousand vocabulary entries? Each new row
+
+103
+00:09:27,097 --> 00:09:32,792
+costs two hundred fifty six numbers even
+with tying. The extra entries would put us
+
+104
+00:09:32,792 --> 00:09:33,674
+over budget.
+
+105
+00:09:34,774 --> 00:09:40,563
+Divide the remaining allowance by the width
+and round down. We can add seven hundred
+
+106
+00:09:40,563 --> 00:09:46,217
+six rows. That leaves a hundred ninety two
+numbers. Before you spend them, measure
+
+107
+00:09:46,217 --> 00:09:51,257
+whether those extra tokens actually shorten
+the sequences you care about.
+
+108
+00:09:52,357 --> 00:09:58,332
+The lab builds the proposed model, checks
+the count, runs a small forward pass and
+
+109
+00:09:58,332 --> 00:10:04,378
+changes a future token to test causality.
+Those tests answer different questions. A
+
+110
+00:10:04,378 --> 00:10:09,849
+model can fit the budget, preserve
+causality and still train poorly. That's
+
+111
+00:10:09,849 --> 00:10:12,584
+where a controlled experiment begins.
+

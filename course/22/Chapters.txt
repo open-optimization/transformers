@@ -1,0 +1,10 @@
+00:00 01 · Two machines, two promises
+01:02 02 · Count one output first
+02:02 03 · Scale up to a matrix
+03:02 04 · Count the bytes
+04:02 05 · A machine on paper
+05:03 06 · One token or many?
+06:05 07 · The attention exception
+07:06 08 · A training estimate
+08:13 09 · Will it fit in memory?
+09:14 10 · Time the right operation

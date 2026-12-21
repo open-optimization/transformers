@@ -1,0 +1,10 @@
+00:00 01 · How long is a coffee order?
+01:01 02 · Two functions and a promise
+02:02 03 · One number per code point
+03:01 04 · An accent with two spellings
+04:02 05 · What does the table cost?
+05:03 06 · Eight bits at a time
+06:04 07 · Follow the bits
+07:02 08 · Counting what fits
+08:04 09 · Why not use whole words?
+09:04 10 · Test the contract

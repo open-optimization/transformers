@@ -1,0 +1,577 @@
+1
+00:00:05,000 --> 00:00:10,455
+Imagine you're writing the announcements
+for a railway station. Every message starts
+
+2
+00:00:10,455 --> 00:00:15,911
+the same way. The train is... Now, before
+you finish that sentence, I want you to do
+
+3
+00:00:15,911 --> 00:00:20,147
+something a little stranger. Put a price on
+each possible ending.
+
+4
+00:00:21,247 --> 00:00:26,011
+You can spend a total of one dollar. Put
+more money on the endings you think are
+
+5
+00:00:26,011 --> 00:00:31,010
+more likely. If the word you backed gets
+announced, we'll look at how much money you
+
+6
+00:00:31,010 --> 00:00:31,657
+put on it.
+
+7
+00:00:32,757 --> 00:00:38,058
+That's the first distinction we'll need to
+build a language model. A guess names one
+
+8
+00:00:38,058 --> 00:00:43,235
+ending. A distribution tells us something
+useful about every ending, including the
+
+9
+00:00:43,235 --> 00:00:47,413
+ones we'd never pick first. How should we
+score that distribution?
+
+10
+00:00:49,813 --> 00:00:54,651
+Our entire training set is ten
+announcements. Six say late, three say
+
+11
+00:00:54,651 --> 00:00:59,973
+early, one says here. For this first
+experiment, those are the only possible
+
+12
+00:00:59,973 --> 00:01:03,083
+endings, and each ending gets its own
+token.
+
+13
+00:01:04,183 --> 00:01:09,310
+Let's try a rule. Count each ending and
+divide by ten. You could implement that
+
+14
+00:01:09,310 --> 00:01:14,886
+with a dictionary. If tomorrow is anything
+like today, this gives us a place to start.
+
+15
+00:01:14,886 --> 00:01:17,449
+But why choose exactly those fractions?
+
+16
+00:01:19,949 --> 00:01:25,530
+Suppose we only care whether our first
+choice matches. Predict late every time and
+
+17
+00:01:25,530 --> 00:01:30,640
+we get six out of ten. Claim we're
+absolutely certain, or just barely favor
+
+18
+00:01:30,640 --> 00:01:35,885
+late, and our accuracy won't change. We'd
+like to tell those forecasts apart.
+
+19
+00:01:38,285 --> 00:01:43,618
+We'll charge a penalty called log loss.
+Find the probability assigned to the word
+
+20
+00:01:43,618 --> 00:01:48,886
+that actually occurred, take its natural
+logarithm, and flip the sign. For late,
+
+21
+00:01:48,886 --> 00:01:53,048
+that's a little over half a unit. Smaller
+penalties are better.
+
+22
+00:01:54,148 --> 00:01:59,324
+Now the announcer says here. We'd assigned
+that word one tenth. Our bill jumps to
+
+23
+00:01:59,324 --> 00:02:04,689
+about two point three. What would happen if
+we'd put everything on late? Think about
+
+24
+00:02:04,689 --> 00:02:08,287
+what the logarithm does as its argument
+approaches zero.
+
+25
+00:02:09,387 --> 00:02:15,116
+Every time we divide the probability by
+ten, the bill increases by the same amount.
+
+26
+00:02:15,116 --> 00:02:20,710
+Assigning exactly zero to a word that
+occurs gives infinite loss. That's a strong
+
+27
+00:02:20,710 --> 00:02:24,598
+reason to keep some probability available
+for surprises.
+
+28
+00:02:26,998 --> 00:02:32,295
+Take our ten announcements and average the
+bills. Rather than adding ten numbers
+
+29
+00:02:32,295 --> 00:02:37,789
+separately, collect the identical terms.
+Sixty percent of the time we pay for late.
+
+30
+00:02:37,789 --> 00:02:40,928
+Thirty percent for early. Ten percent for
+here.
+
+31
+00:02:42,028 --> 00:02:47,527
+If we split the money equally, every bill
+is the natural log of three. That's about
+
+32
+00:02:47,527 --> 00:02:53,157
+one point one. Our frequency table brings
+the average down to about point nine. Could
+
+33
+00:02:53,157 --> 00:02:56,103
+we do even better on these ten
+observations?
+
+34
+00:02:58,603 --> 00:03:04,509
+Imagine moving a penny from late to early.
+The slope of each loss term depends on
+
+35
+00:03:04,509 --> 00:03:10,487
+frequency divided by assigned probability.
+At our proposed answer all those ratios
+
+36
+00:03:10,487 --> 00:03:16,104
+equal one. To first order the gains and
+losses cancel. Convexity makes this a
+
+37
+00:03:16,104 --> 00:03:16,752
+minimum.
+
+38
+00:03:19,152 --> 00:03:24,365
+So far we gave the model most of the
+sentence for free. A language model also
+
+39
+00:03:24,365 --> 00:03:29,510
+has to handle shorter beginnings. What
+comes after the? What comes after the
+
+40
+00:03:29,510 --> 00:03:32,718
+train? Each question gets its own
+distribution.
+
+41
+00:03:33,818 --> 00:03:39,533
+Given the first word, suppose the next
+three correct choices receive probabilities
+
+42
+00:03:39,533 --> 00:03:45,111
+one half, two fifths, and three fifths.
+Multiply them. We get twelve percent for
+
+43
+00:03:45,111 --> 00:03:50,413
+that continuation. No independence
+assumption is hiding in this calculation.
+
+44
+00:03:51,513 --> 00:03:57,351
+Each probability already conditions on what
+we've read. That's the chain rule. Taking
+
+45
+00:03:57,351 --> 00:04:03,121
+logarithms turns the product into a sum,
+which lets us train on individual positions
+
+46
+00:04:03,121 --> 00:04:08,213
+while scoring an entire sequence. Long
+products also become much easier to
+
+47
+00:04:08,213 --> 00:04:09,774
+represent numerically.
+
+48
+00:04:12,174 --> 00:04:17,597
+Let's lay the sentence on two strips. On
+the top strip, write all but the last word.
+
+49
+00:04:17,597 --> 00:04:22,956
+Underneath it, write all but the first.
+Each column now contains a current word and
+
+50
+00:04:22,956 --> 00:04:25,316
+the target immediately to its right.
+
+51
+00:04:26,416 --> 00:04:31,410
+Here's the temptation. The answer to the
+first question is sitting right there on
+
+52
+00:04:31,410 --> 00:04:36,465
+the top strip, one space ahead. If the
+model looks over to the right, it can get a
+
+53
+00:04:36,465 --> 00:04:39,876
+perfect score without learning how to
+predict anything.
+
+54
+00:04:40,976 --> 00:04:46,871
+A causal mask restricts which positions can
+exchange information. The training computer
+
+55
+00:04:46,871 --> 00:04:52,364
+knows the whole sentence, so it can work on
+all three positions together. When we
+
+56
+00:04:52,364 --> 00:04:58,260
+generate new text, the continuation doesn't
+exist yet. That difference changes how fast
+
+57
+00:04:58,260 --> 00:04:59,131
+we can work.
+
+58
+00:05:01,531 --> 00:05:07,145
+A new announcement arrives. The ferry is...
+Our table has never seen a ferry. We could
+
+59
+00:05:07,145 --> 00:05:12,566
+fall back to the last word alone, but now
+the ferry is and the coffee is would have
+
+60
+00:05:12,566 --> 00:05:14,373
+exactly the same forecasts.
+
+61
+00:05:15,473 --> 00:05:20,953
+A neural model learns vectors for tokens
+and combines information from the prefix
+
+62
+00:05:20,953 --> 00:05:26,298
+into a state. Similar situations can
+produce similar states. Sharing parameters
+
+63
+00:05:26,298 --> 00:05:31,644
+this way gives us a chance to transfer what
+we learned about trains to ferries.
+
+64
+00:05:32,744 --> 00:05:38,712
+A final linear map turns the state into one
+score per vocabulary entry. Exponentiate
+
+65
+00:05:38,712 --> 00:05:44,610
+each score and divide by the total. For
+instance, scores equal to the logarithms of
+
+66
+00:05:44,610 --> 00:05:49,946
+six, three and one reproduce our table
+exactly. Training changes the scores
+
+67
+00:05:49,946 --> 00:05:52,685
+indirectly by changing the parameters.
+
+68
+00:05:55,085 --> 00:05:59,911
+The model is ready. Should every
+announcement say late? Choosing the largest
+
+69
+00:05:59,911 --> 00:06:04,800
+probability would do exactly that in our
+experiment. Sampling gives different
+
+70
+00:06:04,800 --> 00:06:09,689
+answers across repeated trials. Neither
+procedure checks what happened at the
+
+71
+00:06:09,689 --> 00:06:10,253
+station.
+
+72
+00:06:11,353 --> 00:06:16,513
+A temperature setting changes the
+distribution before sampling. At one, keep
+
+73
+00:06:16,513 --> 00:06:21,674
+our original odds. At one half, we double
+the scores. Since those scores are
+
+74
+00:06:21,674 --> 00:06:26,835
+logarithms of counts, doubling them squares
+the counts after exponentiation.
+
+75
+00:06:27,935 --> 00:06:33,231
+Now we have forty six parts. Late gets
+thirty six of them, about seventy eight
+
+76
+00:06:33,231 --> 00:06:38,258
+percent. We made the output more
+predictable without learning a single new
+
+77
+00:06:38,258 --> 00:06:43,755
+fact. A confident answer about the train
+still needs a reliable source of current
+
+78
+00:06:43,755 --> 00:06:44,626
+information.
+
+79
+00:06:47,026 --> 00:06:52,129
+Before fitting anything, reserve some
+announcements for later. If our goal is
+
+80
+00:06:52,129 --> 00:06:57,820
+forecasting tomorrow, a chronological split
+might make more sense than randomly mixing
+
+81
+00:06:57,820 --> 00:07:03,119
+announcements from the same day. Use
+validation for decisions. Keep a final test
+
+82
+00:07:03,119 --> 00:07:03,773
+separate.
+
+83
+00:07:04,873 --> 00:07:10,095
+Try this small test yourself. We observe
+late, here, early, once each. Will our
+
+84
+00:07:10,095 --> 00:07:15,317
+trained table beat the uniform forecast on
+average? Think about the ten percent
+
+85
+00:07:15,317 --> 00:07:17,667
+assigned to here before you decide.
+
+86
+00:07:18,767 --> 00:07:24,215
+This time the uniform forecast wins.
+Multiply point six, point one and point
+
+87
+00:07:24,215 --> 00:07:30,016
+three, take the negative log and divide by
+three. Exponentiating the result gives
+
+88
+00:07:30,016 --> 00:07:35,110
+perplexity, about three point eight.
+Compare perplexities only when the
+
+89
+00:07:35,110 --> 00:07:38,223
+prediction units and evaluation text match.
+
+90
+00:07:40,623 --> 00:07:46,492
+In the lab, start with three counts in a
+NumPy array. Divide by their sum, index the
+
+91
+00:07:46,492 --> 00:07:52,155
+result with the three observed labels, then
+average the negative logs. You should
+
+92
+00:07:52,155 --> 00:07:54,917
+recover the test loss we just computed.
+
+93
+00:07:56,016 --> 00:08:01,380
+Now replace one occurrence of late with
+here in the training set. Before running
+
+94
+00:08:01,380 --> 00:08:07,141
+the cell, predict which held out bills will
+change. Here becomes cheaper, late becomes
+
+95
+00:08:07,141 --> 00:08:11,312
+more expensive, and the price of early
+stays exactly the same.
+
+96
+00:08:12,412 --> 00:08:17,738
+We've built a small version of the loop
+we'll keep using. Choose what counts as an
+
+97
+00:08:17,738 --> 00:08:23,127
+example, fit a distribution, then decide
+how to use it. Next we'll look inside that
+
+98
+00:08:23,127 --> 00:08:28,260
+first choice. What happens when the
+training set contains the same announcement
+
+99
+00:08:28,260 --> 00:08:29,415
+a thousand times?
+
+100
+00:08:31,815 --> 00:08:37,314
+Before we leave the station, let's fix one
+flaw in our code. Add a fourth possible
+
+101
+00:08:37,314 --> 00:08:43,011
+ending, cancelled. We have no examples of
+cancellations, even though we know they can
+
+102
+00:08:43,011 --> 00:08:48,113
+happen. Our maximum likelihood solution
+gives that outcome zero probability.
+
+103
+00:08:49,212 --> 00:08:55,001
+Try giving every ending one imaginary
+observation. Now we've got seven, four, two
+
+104
+00:08:55,001 --> 00:09:00,578
+and one. Their sum is fourteen. Even a
+cancellation gets one fourteenth. We've
+
+105
+00:09:00,578 --> 00:09:06,578
+paid for that protection by taking a little
+probability away from the common ending.
+
+106
+00:09:07,678 --> 00:09:13,978
+That's called add one smoothing. It's easy
+to code and worth testing. Imagine applying
+
+107
+00:09:13,978 --> 00:09:19,555
+it with a vocabulary of fifty thousand
+tokens and only ten observations. The
+
+108
+00:09:19,555 --> 00:09:25,566
+imaginary examples would overwhelm our
+actual data. A useful trick in a tiny table
+
+109
+00:09:25,566 --> 00:09:28,173
+can be a terrible default at scale.
+
+110
+00:09:30,573 --> 00:09:35,836
+If you try smoothing in the lab, keep the
+list of allowed endings fixed across both
+
+111
+00:09:35,836 --> 00:09:41,036
+runs. Otherwise, changing the list and
+changing the rule at the same time makes it
+
+112
+00:09:41,036 --> 00:09:43,104
+hard to say which change helped.
+
+113
+00:09:44,204 --> 00:09:49,705
+Put one cancellation into the test set. The
+original model fails immediately. Remove
+
+114
+00:09:49,705 --> 00:09:55,336
+it, then repeat the comparison. You may see
+a much smaller difference. That dependence
+
+115
+00:09:55,336 --> 00:10:00,643
+on a handful of examples should make us
+careful about grand conclusions from this
+
+116
+00:10:00,643 --> 00:10:01,420
+experiment.
+
+117
+00:10:02,520 --> 00:10:07,997
+In your notebook, record the counts, the
+rule, and the test sentences alongside your
+
+118
+00:10:07,997 --> 00:10:12,894
+two numbers. Now another person can
+reproduce the comparison. That habit is
+
+119
+00:10:12,894 --> 00:10:18,306
+going to matter just as much when our table
+turns into millions of learned weights.
+

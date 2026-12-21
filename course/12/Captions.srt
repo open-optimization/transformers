@@ -1,0 +1,509 @@
+1
+00:00:05,000 --> 00:00:11,412
+Imagine the train station posts its ten
+announcements online. One particularly bad
+
+2
+00:00:11,412 --> 00:00:17,593
+delay makes the news. Nine other sites copy
+that announcement word for word. We
+
+3
+00:00:17,593 --> 00:00:22,923
+download every page and train on
+everything. What has the model just
+
+4
+00:00:22,923 --> 00:00:23,619
+learned?
+
+5
+00:00:26,119 --> 00:00:32,288
+The fraction of late trains in our text
+jumps from sixty percent to nearly seventy
+
+6
+00:00:32,288 --> 00:00:38,457
+nine percent. The timetable didn't change.
+We measured how often someone printed a
+
+7
+00:00:38,457 --> 00:00:43,065
+sentence, and confused that with how often
+an event happened.
+
+8
+00:00:44,165 --> 00:00:50,105
+This distinction runs all the way through
+training. We'll follow one announcement
+
+9
+00:00:50,105 --> 00:00:56,262
+from the web into a model, then turn the
+model into an assistant. At each step we'll
+
+10
+00:00:56,262 --> 00:00:59,811
+ask what observation is actually being
+rewarded.
+
+11
+00:01:02,211 --> 00:01:08,712
+Open a railway website as plain text. At
+the top are navigation links, then a delay
+
+12
+00:01:08,712 --> 00:01:15,214
+notice, then a long footer listing every
+station. If you keep the whole page, which
+
+13
+00:01:15,214 --> 00:01:18,697
+words will occur most often across the
+site?
+
+14
+00:01:21,197 --> 00:01:27,094
+A text extractor tries to keep the
+meaningful content. Keep enough metadata to
+
+15
+00:01:27,094 --> 00:01:33,214
+trace it back to the source. Otherwise,
+when a strange phrase starts appearing in
+
+16
+00:01:33,214 --> 00:01:39,634
+generations, you'll have no way to discover
+it came from the same footer on a million
+
+17
+00:01:39,634 --> 00:01:40,156
+pages.
+
+18
+00:01:41,256 --> 00:01:47,613
+Extraction is only one decision. We also
+need appropriate usage rights, privacy
+
+19
+00:01:47,613 --> 00:01:54,526
+checks, language identification and quality
+filters. Inspect examples that failed each
+
+20
+00:01:54,526 --> 00:02:00,327
+filter. A rule against short documents
+might discard almost every useful
+
+21
+00:02:00,327 --> 00:02:03,823
+announcement in this particular collection.
+
+22
+00:02:06,223 --> 00:02:12,344
+For exact copies, group identical text and
+keep one representative. Comparing
+
+23
+00:02:12,344 --> 00:02:18,544
+addresses alone would miss the copies.
+Comparing raw pages would miss versions
+
+24
+00:02:18,544 --> 00:02:25,137
+with different advertisements. The order of
+our cleaning steps already changes what
+
+25
+00:02:25,137 --> 00:02:25,921
+survives.
+
+26
+00:02:27,021 --> 00:02:33,686
+What about almost identical text? Consider
+the sets of words in these two messages.
+
+27
+00:02:33,686 --> 00:02:40,588
+Train and today are shared. Across the pair
+there are four distinct words. The size of
+
+28
+00:02:40,588 --> 00:02:45,586
+the intersection divided by the size of the
+union is one half.
+
+29
+00:02:46,686 --> 00:02:53,129
+That's Jaccard similarity. Longer phrases
+or shingles can capture word order. But
+
+30
+00:02:53,129 --> 00:02:59,651
+even a single changed word could reverse
+the meaning. Set a threshold by reviewing
+
+31
+00:02:59,651 --> 00:03:06,094
+candidate pairs. Keep genuine repeated
+events if event frequency is what you want
+
+32
+00:03:06,094 --> 00:03:07,115
+to estimate.
+
+33
+00:03:09,515 --> 00:03:15,204
+Suppose we randomly split the nineteen
+pages into training and test files. A
+
+34
+00:03:15,204 --> 00:03:21,262
+notice can now appear on both sides. An
+excellent test score might mean the model
+
+35
+00:03:21,262 --> 00:03:27,763
+recognizes yesterday's copied announcement.
+We wanted to know whether it could handle a
+
+36
+00:03:27,763 --> 00:03:28,428
+new one.
+
+37
+00:03:29,528 --> 00:03:35,445
+One solution is to cluster related
+documents first and give each cluster a
+
+38
+00:03:35,445 --> 00:03:42,072
+single destination. Check overlap after
+splitting. In forecasting, also respect the
+
+39
+00:03:42,072 --> 00:03:48,542
+boundary in time. The training archive
+shouldn't include a later correction to an
+
+40
+00:03:48,542 --> 00:03:49,725
+earlier delay.
+
+41
+00:03:50,825 --> 00:03:57,035
+Even a public benchmark can leak into a web
+crawl through worked solutions. An exact
+
+42
+00:03:57,035 --> 00:04:02,734
+match scan is a useful first check.
+Paraphrases can still get through. Record
+
+43
+00:04:02,734 --> 00:04:08,287
+what you checked so readers know how much
+confidence to place in the score.
+
+44
+00:04:10,687 --> 00:04:17,009
+Once we've selected the text, a tokenizer
+maps it to integers. Group the integers
+
+45
+00:04:17,009 --> 00:04:23,408
+into windows, and pair each position with
+the next token. The text itself provides
+
+46
+00:04:23,408 --> 00:04:28,420
+the labels. We don't need a person to
+annotate every prediction.
+
+47
+00:04:29,520 --> 00:04:35,727
+For each target we charge the negative log
+of its probability. Average across the
+
+48
+00:04:35,727 --> 00:04:42,086
+positions that count. Backpropagation tells
+us how a small change to each parameter
+
+49
+00:04:42,086 --> 00:04:48,142
+would affect that loss. An optimizer uses
+that information to choose an update.
+
+50
+00:04:49,242 --> 00:04:55,144
+Which updates happen most often depends on
+the mixture. Imagine drawing half our
+
+51
+00:04:55,144 --> 00:05:01,119
+windows from manuals even though manuals
+make up only one percent of the archive.
+
+52
+00:05:01,119 --> 00:05:06,947
+That sampling choice gives instructions
+much more influence than a uniform draw
+
+53
+00:05:06,947 --> 00:05:08,696
+from the archive would.
+
+54
+00:05:11,096 --> 00:05:17,620
+Now suppose we can afford a fixed number of
+arithmetic operations. We could train a
+
+55
+00:05:17,620 --> 00:05:23,910
+small model on more tokens, or a larger
+model on fewer. As a first approximation
+
+56
+00:05:23,910 --> 00:05:29,812
+for a dense transformer, training work
+scales with the product of these two
+
+57
+00:05:29,812 --> 00:05:30,744
+quantities.
+
+58
+00:05:31,844 --> 00:05:38,679
+Take a million active matrix parameters and
+ten million training tokens. Multiply the
+
+59
+00:05:38,679 --> 00:05:45,356
+two numbers, then multiply by six for a
+rough forward and backward estimate. That's
+
+60
+00:05:45,356 --> 00:05:51,874
+sixty trillion floating point operations.
+We'll derive that factor in the systems
+
+61
+00:05:51,874 --> 00:05:52,351
+unit.
+
+62
+00:05:53,451 --> 00:06:00,026
+Double the model size at the same budget.
+How many tokens can we afford now? About
+
+63
+00:06:00,026 --> 00:06:06,284
+five million. Whether that trade improves
+the result is an empirical question.
+
+64
+00:06:06,284 --> 00:06:12,938
+Attention at long context can also make the
+simple estimate badly underestimate the
+
+65
+00:06:12,938 --> 00:06:13,414
+bill.
+
+66
+00:06:15,814 --> 00:06:22,539
+Run a family of inexpensive experiments
+first. Use the same validation set. At each
+
+67
+00:06:22,539 --> 00:06:29,504
+budget compare a few model sizes and record
+the best validation loss. A fitted scaling
+
+68
+00:06:29,504 --> 00:06:34,788
+curve can help decide where the next
+experiment is most valuable.
+
+69
+00:06:35,888 --> 00:06:41,560
+In this example the loss approaches a
+floor. If the exponent were one half,
+
+70
+00:06:41,560 --> 00:06:47,755
+multiplying compute by four would halve the
+gap to that floor. It wouldn't cut the
+
+71
+00:06:47,755 --> 00:06:51,860
+entire loss in half. The gap is the
+quantity to watch.
+
+72
+00:06:52,960 --> 00:06:59,612
+Try holding the largest run out of the fit
+and predicting it. If the prediction fails
+
+73
+00:06:59,612 --> 00:07:05,877
+nearby, extrapolating a hundred times
+farther is a gamble. Hardware matters too.
+
+74
+00:07:05,877 --> 00:07:12,452
+Two runs with the same theoretical work can
+finish hours apart if one spends most of
+
+75
+00:07:12,452 --> 00:07:14,154
+its time moving data.
+
+76
+00:07:16,554 --> 00:07:22,608
+A pretrained model might continue a
+question by printing another question from
+
+77
+00:07:22,608 --> 00:07:28,893
+a frequently asked questions page. We'd
+like a direct answer. For supervised fine
+
+78
+00:07:28,893 --> 00:07:33,798
+tuning, we collect demonstrations of the
+kind of reply we want.
+
+79
+00:07:34,898 --> 00:07:40,694
+Here's a good response when the train
+number is missing. Ask for it. Mark the
+
+80
+00:07:40,694 --> 00:07:46,713
+user and assistant turns with explicit
+delimiters. During training the model can
+
+81
+00:07:46,713 --> 00:07:52,807
+read the question while we give loss only
+to the response tokens in this example.
+
+82
+00:07:53,907 --> 00:08:00,454
+That's the job of this mask. A zero removes
+a target from the bill. It doesn't hide the
+
+83
+00:08:00,454 --> 00:08:06,556
+prompt from attention. Include an end
+marker among the supervised targets so that
+
+84
+00:08:06,556 --> 00:08:11,392
+stopping at the right time is one of the
+behaviors being taught.
+
+85
+00:08:13,792 --> 00:08:19,839
+Sometimes it's easier to compare answers
+than write one. Show a reviewer two
+
+86
+00:08:19,839 --> 00:08:26,201
+responses to the same question. One asks
+for the missing train number. The other
+
+87
+00:08:26,201 --> 00:08:32,405
+confidently invents a departure time.
+Record which reply the reviewer prefers.
+
+88
+00:08:33,505 --> 00:08:39,643
+One approach fits a reward model. A zero
+difference in scores predicts a tie in
+
+89
+00:08:39,643 --> 00:08:45,857
+preference probability. Give the preferred
+answer a score advantage equal to the
+
+90
+00:08:45,857 --> 00:08:51,918
+natural log of three, and its predicted
+chance of winning becomes seventy five
+
+91
+00:08:51,918 --> 00:08:52,608
+percent.
+
+92
+00:08:53,708 --> 00:08:59,831
+A separate optimization step can favor
+responses with higher predicted reward
+
+93
+00:08:59,831 --> 00:09:06,111
+while penalizing drift from a reference
+model. Another family of methods trains
+
+94
+00:09:06,111 --> 00:09:12,156
+directly on pairs. Neither method
+automatically guarantees truth. A reviewer
+
+95
+00:09:12,156 --> 00:09:16,473
+who favors confident prose can teach the
+wrong lesson.
+
+96
+00:09:18,873 --> 00:09:25,367
+Write three kinds of tests. When we supply
+a verified timetable, the model should read
+
+97
+00:09:25,367 --> 00:09:31,487
+it. When the train number is missing, it
+should ask. When it has no live data, it
+
+98
+00:09:31,487 --> 00:09:34,025
+should say what it cannot verify.
+
+99
+00:09:35,125 --> 00:09:41,581
+Suppose the results are eight, two and nine
+successes out of ten in those categories.
+
+100
+00:09:41,581 --> 00:09:48,037
+What would you fix first? A single overall
+score hides the recurring failure to ask a
+
+101
+00:09:48,037 --> 00:09:51,114
+question when the identifier is missing.
+
+102
+00:09:52,214 --> 00:09:58,718
+Inspect those errors, improve the examples,
+then use fresh tests. Keep the original
+
+103
+00:09:58,718 --> 00:10:05,145
+breakdown for comparison. We've followed
+text all the way to behavior. In the next
+
+104
+00:10:05,145 --> 00:10:10,797
+lesson we'll slow down at a step we
+skipped. What exactly happens when a
+
+105
+00:10:10,797 --> 00:10:13,971
+computer reads a single accented letter?
+

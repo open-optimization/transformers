@@ -1,0 +1,10 @@
+00:00 01 · The interrupted experiment
+00:58 02 · Three tokens are enough
+01:58 03 · Make a batch
+02:57 04 · The first loss
+04:01 05 · The update loop
+05:00 06 · How low can it go?
+05:58 07 · Bigger streams
+07:03 08 · Precision is a choice
+08:11 09 · What belongs in a checkpoint?
+09:11 10 · A test stronger than a graph

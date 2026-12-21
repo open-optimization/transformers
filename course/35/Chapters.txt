@@ -1,0 +1,10 @@
+00:00 01 · Seven million parameters
+01:04 02 · Start with attention
+02:02 03 · Price the other branch
+03:02 04 · The vocabulary decides it
+04:05 05 · Depth versus width
+05:03 06 · Which model wins?
+06:08 07 · Diagnose a bad softmax
+07:11 08 · Control the common offset
+08:13 09 · Control the spread
+09:16 10 · A decision you can defend
